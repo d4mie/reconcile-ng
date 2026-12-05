@@ -1,18 +1,32 @@
 import type { Metadata, Viewport } from 'next';
-import '@fontsource-variable/inter';
-import '@fontsource-variable/montserrat';
-import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import './tokens.css';
 import './globals.css';
 
+const SITE = 'https://d4mie.github.io/reconcile-ng/';
+const DESCRIPTION = 'Match Paystack settlements, bank statements and a double-entry ledger in your browser. Find what is missing, doubled, short or stuck, in naira.';
+
 export const metadata: Metadata = {
-  title: 'Reconcile NG',
-  description: 'Reconcile Nigerian processor settlements, bank statements and ledgers in your browser.',
+  metadataBase: new URL(SITE),
+  title: 'Reconcile NG · payments reconciliation for Nigerian businesses',
+  description: DESCRIPTION,
+  applicationName: 'Reconcile NG',
+  openGraph: {
+    type: 'website',
+    url: SITE,
+    siteName: 'Reconcile NG',
+    title: 'Reconcile NG',
+    description: DESCRIPTION,
+    images: [{ url: `${SITE}og.png`, width: 1200, height: 630, alt: 'Reconcile NG: net variance, exception buckets and a variance waterfall' }],
+  },
+  twitter: { card: 'summary_large_image', title: 'Reconcile NG', description: DESCRIPTION, images: [`${SITE}og.png`] },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#05080a' },
-    { media: '(prefers-color-scheme: light)', color: '#eef3f0' },
+    { media: '(prefers-color-scheme: dark)', color: '#05070a' },
+    { media: '(prefers-color-scheme: light)', color: '#f3f5f7' },
   ],
 };
 
@@ -28,7 +42,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div className="backdrop" aria-hidden="true" />
         <div className="grain" aria-hidden="true" />
-        <div className="letterbox" aria-hidden="true" />
         {children}
       </body>
     </html>

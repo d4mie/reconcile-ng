@@ -128,12 +128,18 @@ Mobile: [report](docs/screenshots/6-mobile-report.png) · [buckets](docs/screens
 
 ### Design notes
 
-- **Glass surfaces:** a translucent gradient fill over a blurred, colour-meshed backdrop, a hairline light border, an inset top highlight, a deep soft shadow, and a corner sheen on hero cards.
-- **Type:** Montserrat for display and wide-tracked eyebrows, Inter for body text, and JetBrains Mono for every ₦ figure (tabular numbers, so columns line up). The fonts are self-hosted, so the page makes no third-party requests.
-- **Colour:** emerald and teal mark "reconciled". Red, amber, violet and sky are reserved for exception buckets, and each bucket keeps its colour from tile to table row.
-- **Motion:** staggered rise-in with a blur-to-sharp reveal, springy button presses, and variance bars that grow in. All of it is switched off under `prefers-reduced-motion`.
-- **Theme:** dark by default. The toggle persists the choice and is applied before first paint, so there's no flash.
-- **Accessibility:** focus rings on every control, labelled inputs, `aria-pressed` on bucket filters, live regions for counts, and status shown by text as well as colour. Below 720px the table becomes cards.
+Reconcile NG shares the **naira-ledger family** look with its sibling, Webhook Torture Chamber. Both use the same token sheet ([apps/web/app/tokens.css](apps/web/app/tokens.css)); each app sets only its accent. Here that is emerald, for "settled".
+
+- **Materials by meaning:** solid surfaces for data, inset wells for previews, glass only for things that float (header, hero, inspector). The glass is a translucent fill with `saturate(180%) blur(22px)`, an inset top highlight and hairline ring, and a solid fallback when blur is unsupported.
+- **Type:** Geist for text and Geist Mono for every ₦ figure, with tabular numbers so columns line up. Both are self-hosted, so the page makes no third-party requests.
+- **Data visuals:** a variance waterfall (click a bar to filter), an outcome donut, a match-rate ring, a severity bar, and per-bucket meters. All are plain SVG with screen-reader summaries.
+- **Interaction:** an exception inspector drawer (a bottom sheet on mobile) with expected-vs-actual bars and the source records as a timeline. Press `/` to search and `Esc` to close.
+- **States:** synced shimmer skeletons while sample files load, an empty state with one action, a recovery banner on errors, and a "books balance" state when nothing is wrong.
+- **Motion:** one easing curve, staggered blur-and-rise reveals, bars that grow in, and a magnetic primary button on fine pointers. All of it is off under `prefers-reduced-motion`.
+- **Theme:** dark by default. The light/dark choice persists and is applied before first paint.
+- **Assets:** the OG card and app icons are rendered from code by `apps/web/scripts/render-og.mjs`.
+
+The patterns were adapted from earlier projects (glass surfaces, token structure, theming, motion, skeletons and run-history ideas) and re-tinted; no brand colours, fonts or logos were copied.
 
 ## Project layout
 
