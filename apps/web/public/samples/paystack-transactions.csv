@@ -1,0 +1,43 @@
+SYNTHETIC SAMPLE DATA - Paystack-style transactions export for Oja Foods Ltd (fictional). Not real customers or payments.
+Reference,Amount,Fees,Status,Channel,Card Origin,Customer Email,Paid At,Settlement,Settled At,Currency
+ojf_ykju95hn6t,109450.00,1741.75,success,bank_transfer,local,segun.2@example.com,2026-11-02 09:11:41,STL-PSK-20261103-01,2026-11-03 09:00:00,NGN
+ojf_7z8wna3vms,7700.00,215.50,success,bank_transfer,local,musa.3@example.com,2026-11-02 12:10:37,STL-PSK-20261103-01,2026-11-03 09:00:00,NGN
+ojf_hkpgaavwim,237750.00,2000.00,success,bank_transfer,local,obinna.6@example.com,2026-11-02 15:00:50,STL-PSK-20261103-01,2026-11-03 09:00:00,NGN
+ojf_5xcm2mjdvj,227700.00,2000.00,success,bank_transfer,local,chiamaka.5@example.com,2026-11-02 15:27:28,STL-PSK-20261103-01,2026-11-03 09:00:00,NGN
+ojf_mncke4e6y4,97800.00,1567.00,success,bank,local,segun.4@example.com,2026-11-02 17:03:57,STL-PSK-20261103-01,2026-11-03 09:00:00,NGN
+ojf_8zzuzxfny7,144450.00,2000.00,success,card,local,temi.1@example.com,2026-11-02 20:13:19,STL-PSK-20261103-01,2026-11-03 09:00:00,NGN
+ojf_k8j4dqx9g6,212450.00,2000.00,success,card,local,segun.7@example.com,2026-11-02 21:24:14,STL-PSK-20261103-01,2026-11-03 09:00:00,NGN
+ojf_9q3qmve4x8,180000.00,2800.00,success,card,local,adaeze.37@example.com,2026-11-03 11:02:49,STL-PSK-20261104-01,2026-11-04 09:00:00,NGN
+ojf_si5t6z6ars,185500.00,2000.00,success,card,local,zainab.13@example.com,2026-11-03 12:17:13,STL-PSK-20261104-01,2026-11-04 09:00:00,NGN
+ojf_gxedqk7xme,45300.00,779.50,success,card,local,ibrahim.14@example.com,2026-11-03 13:41:38,STL-PSK-20261104-01,2026-11-04 09:00:00,NGN
+ojf_qe3ygqm8ff,112800.00,1792.00,success,ussd,local,adaeze.12@example.com,2026-11-03 15:36:35,STL-PSK-20261104-01,2026-11-04 09:00:00,NGN
+ojf_zitqsiqksx,123200.00,1948.00,success,ussd,local,halima.10@example.com,2026-11-03 16:15:45,STL-PSK-20261104-01,2026-11-04 09:00:00,NGN
+ojf_bwnv69afkv,245150.00,0.00,abandoned,card,local,musa.40@example.com,2026-11-03 19:05:50,,,NGN
+ojf_s2avd3iwhw,96900.00,1553.50,success,card,local,emeka.9@example.com,2026-11-03 19:15:55,STL-PSK-20261104-01,2026-11-04 09:00:00,NGN
+ojf_wyjhydgez3,72200.00,1183.00,success,card,local,temi.8@example.com,2026-11-03 20:02:54,STL-PSK-20261104-02,2026-11-04 09:00:00,NGN
+ojf_neuap5yp2r,146300.00,2000.00,success,card,local,kemi.11@example.com,2026-11-03 20:47:05,STL-PSK-20261104-02,2026-11-04 09:00:00,NGN
+ojf_pz5sh4286e,62750.00,1041.25,success,card,local,tunde.17@example.com,2026-11-04 08:55:59,STL-PSK-20261105-01,2026-11-05 09:00:00,NGN
+ojf_m7b2bz3bd2,15500.00,332.50,success,card,local,tunde.36@example.com,2026-11-04 13:10:35,STL-PSK-20261105-01,2026-11-05 09:00:00,NGN
+ojf_9xbpfg6y4q,248350.00,2000.00,success,card,local,obinna.20@example.com,2026-11-04 15:20:48,STL-PSK-20261105-01,2026-11-05 09:00:00,NGN
+ojf_ktefzmwezy,37050.00,655.75,success,bank,local,tunde.18@example.com,2026-11-04 15:40:59,STL-PSK-20261105-01,2026-11-05 09:00:00,NGN
+ojf_3issgziwi6,45000.00,0.00,failed,card,local,ngozi.39@example.com,2026-11-04 16:30:17,,,NGN
+ojf_v99rnfqqky,121900.00,1928.50,success,card,local,musa.19@example.com,2026-11-04 19:20:27,STL-PSK-20261105-01,2026-11-05 09:00:00,NGN
+ojf_56yq47fqt4,106500.00,1697.50,success,card,local,ibrahim.16@example.com,2026-11-04 19:52:03,STL-PSK-20261105-01,2026-11-05 09:00:00,NGN
+ojf_e5yqhvb8n4,225400.00,2000.00,success,bank_transfer,local,bayo.21@example.com,2026-11-04 20:25:39,STL-PSK-20261105-01,2026-11-05 09:00:00,NGN
+ojf_qp3dttqnda,209000.00,2000.00,success,card,local,adaeze.15@example.com,2026-11-04 21:16:21,STL-PSK-20261105-01,2026-11-05 09:00:00,NGN
+ojf_bem9dmiwze,32100.00,581.50,success,bank_transfer,local,obinna.22@example.com,2026-11-05 08:17:26,STL-PSK-20261106-01,2026-11-06 09:00:00,NGN
+ojf_f55j8j34te,2000.00,130.00,success,ussd,local,chiamaka.38@example.com,2026-11-05 09:41:07,STL-PSK-20261106-01,2026-11-06 09:00:00,NGN
+ojf_nvb5tnt3f4,99050.00,1585.75,success,ussd,local,segun.28@example.com,2026-11-05 13:35:57,STL-PSK-20261106-01,2026-11-06 09:00:00,NGN
+ojf_335gawcigi,100200.00,1603.00,success,bank_transfer,local,temi.25@example.com,2026-11-05 13:49:31,STL-PSK-20261106-01,2026-11-06 09:00:00,NGN
+ojf_v2yewedi23,19800.00,397.00,success,bank_transfer,local,obinna.23@example.com,2026-11-05 13:54:42,STL-PSK-20261106-01,2026-11-06 09:00:00,NGN
+ojf_pcwku7z4wk,236150.00,2000.00,success,ussd,local,obinna.26@example.com,2026-11-05 13:59:18,STL-PSK-20261106-01,2026-11-06 09:00:00,NGN
+ojf_gbs3xwv544,34150.00,612.25,success,card,local,chiamaka.27@example.com,2026-11-05 18:41:53,STL-PSK-20261106-01,2026-11-06 09:00:00,NGN
+ojf_yage3gx9sd,131350.00,2000.00,success,card,local,kemi.24@example.com,2026-11-05 20:41:32,STL-PSK-20261106-01,2026-11-06 09:00:00,NGN
+ojf_ev2be6763u,47100.00,0.00,abandoned,ussd,local,segun.41@example.com,2026-11-05 20:48:33,,,NGN
+ojf_d5vg6vpeax,112800.00,1792.00,success,bank,local,ngozi.32@example.com,2026-11-06 08:12:55,STL-PSK-20261107-01,2026-11-07 09:00:00,NGN
+ojf_d52j6zma26,95500.00,1532.50,success,bank_transfer,local,temi.34@example.com,2026-11-06 08:31:22,STL-PSK-20261107-01,2026-11-07 09:00:00,NGN
+ojf_7ri5jewtjt,159600.00,2000.00,success,card,local,bayo.35@example.com,2026-11-06 14:05:11,STL-PSK-20261107-01,2026-11-07 09:00:00,NGN
+ojf_gvzmue5nxm,125950.00,1989.25,success,card,local,obinna.33@example.com,2026-11-06 14:26:25,STL-PSK-20261107-01,2026-11-07 09:00:00,NGN
+ojf_ej4f44pm2f,83100.00,1346.50,success,bank,local,temi.31@example.com,2026-11-06 15:50:47,STL-PSK-20261107-01,2026-11-07 09:00:00,NGN
+ojf_7cpkamh8jf,23150.00,447.25,success,card,local,ngozi.30@example.com,2026-11-06 16:43:43,STL-PSK-20261107-01,2026-11-07 09:00:00,NGN
+ojf_3nhrwsvidv,197050.00,2000.00,success,bank_transfer,local,temi.29@example.com,2026-11-06 20:18:18,STL-PSK-20261107-01,2026-11-07 09:00:00,NGN
