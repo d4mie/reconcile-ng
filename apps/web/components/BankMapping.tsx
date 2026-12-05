@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { missingBankFields, type BankField, type ColumnMapping } from '@reconcile-ng/engine';
 
@@ -30,19 +31,25 @@ export function BankMapping({ fileName, headers, preview, initial, onApply, onCa
   const missing = missingBankFields(mapping);
 
   return (
-    <section className="panel">
-      <h2>Map your bank columns</h2>
-      <p>
-        We did not recognise the layout of <strong>{fileName}</strong>. Tell us which column is which. You need a date, a narration and either a credit column or a single
-        amount column.
-      </p>
+    <section className="panel glass glass-sheen rise" aria-labelledby="map-title">
+      <div className="section-head">
+        <p className="eyebrow">Step 2 of 3 · Column mapping</p>
+        <h2 id="map-title">Map your bank columns</h2>
+        <p className="muted">
+          We did not recognise the layout of <strong className="text">{fileName}</strong>. Tell us which column is which. You need a date, a narration and either a credit column
+          or a single amount column.
+        </p>
+      </div>
 
-      <div className="preview">
+      <div className="preview glass-inset">
         <table>
+          <caption className="visually-hidden">First rows of {fileName}</caption>
           <thead>
             <tr>
               {headers.map((h) => (
-                <th key={h}>{h}</th>
+                <th key={h} scope="col">
+                  {h}
+                </th>
               ))}
             </tr>
           </thead>
@@ -59,36 +66,43 @@ export function BankMapping({ fileName, headers, preview, initial, onApply, onCa
       </div>
 
       <div className="mapping-grid">
-        {FIELDS.map(({ field, label, required }) => (
-          <label key={field}>
-            <span>
-              {label}
-              {required && <span className="req"> *</span>}
-            </span>
-            <select
-              aria-label={label}
-              value={mapping[field] ?? ''}
-              onChange={(e) => setMapping({ ...mapping, [field]: e.target.value || undefined })}
-            >
-              <option value="">(none)</option>
-              {headers.map((h) => (
-                <option key={h} value={h}>
-                  {h}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
+        {FIELDS.map(({ field, label, required }) => {
+          const set = Boolean(mapping[field]);
+          return (
+            <label key={field} className={`field map-field ${set ? 'is-set' : ''}`}>
+              <span className="field-label">
+                {label}
+                {required && <span className="req"> *</span>}
+              </span>
+              <select className="input" aria-label={label} value={mapping[field] ?? ''} onChange={(e) => setMapping({ ...mapping, [field]: e.target.value || undefined })}>
+                <option value="">(none)</option>
+                {headers.map((h) => (
+                  <option key={h} value={h}>
+                    {h}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
       </div>
 
-      {missing.length > 0 && <p className="muted">Still needed: {missing.join(', ')}</p>}
-      {error && <p className="error" role="alert">{error}</p>}
+      <p className="muted small" aria-live="polite">
+        {missing.length > 0 ? `Still needed: ${missing.join(', ')}` : 'All required columns mapped.'}
+      </p>
+      {error && (
+        <p className="alert" role="alert">
+          {error}
+        </p>
+      )}
       <div className="run-row">
-        <button className="btn" onClick={onCancel}>
+        <button className="btn btn-glass press" onClick={onCancel}>
+          <ArrowLeft aria-hidden size={18} />
           Back
         </button>
-        <button className="btn primary" disabled={missing.length > 0} onClick={() => onApply(mapping)}>
+        <button className="btn btn-primary press" disabled={missing.length > 0} onClick={() => onApply(mapping)}>
           Apply mapping and reconcile
+          <ArrowRight aria-hidden size={18} />
         </button>
       </div>
     </section>

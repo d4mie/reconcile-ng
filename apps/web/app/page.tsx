@@ -1,9 +1,12 @@
 'use client';
 
+import { LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
 import type { BankField, ColumnMapping, ReconcileReport } from '@reconcile-ng/engine';
 import { BankMapping } from '../components/BankMapping';
+import { Logo } from '../components/Logo';
 import { Report } from '../components/Report';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { Uploader } from '../components/Uploader';
 import { inspectBank, loadSamples, nowLocalInput, run, SAMPLE_AS_OF, type Inputs } from '../lib/run';
 
@@ -25,10 +28,6 @@ export default function Home() {
       setError('Add a processor export, a bank statement and a ledger file.');
       return;
     }
-    if (!at) {
-      setError('Choose an as-of date and time.');
-      return;
-    }
     const inspected = inspectBank(i.bank, mapping);
     if (!inspected.layout.ok) {
       setStep({ kind: 'map', headers: inspected.headers, preview: inspected.preview, mapping: inspected.layout.mapping });
@@ -37,6 +36,7 @@ export default function Home() {
     try {
       const report = run({ processor: i.processor, bank: i.bank, ledger: i.ledger }, at, mapping);
       setStep({ kind: 'report', report, sample });
+      window.scrollTo({ top: 0 });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -57,50 +57,58 @@ export default function Home() {
   }
 
   return (
-    <main className="shell">
-      <header className="masthead">
-        <div>
-          <h1>
-            Reconcile <span className="accent">NG</span>
-          </h1>
-          <p className="tagline">Match processor settlements, bank statements and your ledger. Find what is missing, doubled, short or stuck.</p>
+    <div className="shell">
+      <header className="topbar">
+        <button className="brand" onClick={() => setStep({ kind: 'upload' })} aria-label="Reconcile NG home">
+          <Logo />
+          <span className="wordmark">
+            Reconcile <span className="accent-text">NG</span>
+          </span>
+        </button>
+        <div className="topbar-actions">
+          <span className="pill glass" title="Files are read and reconciled in this browser tab. Nothing is uploaded.">
+            <LockKeyhole aria-hidden size={14} />
+            <span>
+              Local only<span className="hide-sm"> · files never leave this browser</span>
+            </span>
+          </span>
+          <ThemeToggle />
         </div>
-        <span className="badge local" title="Files are read and reconciled in this browser tab. Nothing is uploaded.">
-          Local only · files never leave this browser
-        </span>
       </header>
 
-      {step.kind === 'upload' && (
-        <Uploader
-          inputs={inputs}
-          onChange={setInputs}
-          asOf={asOf}
-          onAsOf={setAsOf}
-          onReconcile={() => reconcileNow(inputs, asOf || nowLocalInput())}
-          onSample={() => trySample('standard')}
-          onSampleMapping={() => trySample('unknown-bank')}
-          busy={busy}
-          error={error}
-        />
-      )}
+      <main>
+        {step.kind === 'upload' && (
+          <Uploader
+            inputs={inputs}
+            onChange={setInputs}
+            asOf={asOf}
+            onAsOf={setAsOf}
+            onReconcile={() => reconcileNow(inputs, asOf || nowLocalInput())}
+            onSample={() => trySample('standard')}
+            onSampleMapping={() => trySample('unknown-bank')}
+            busy={busy}
+            error={error}
+          />
+        )}
 
-      {step.kind === 'map' && (
-        <BankMapping
-          fileName={inputs.bank?.name ?? 'bank statement'}
-          headers={step.headers}
-          preview={step.preview}
-          initial={step.mapping}
-          onCancel={() => setStep({ kind: 'upload' })}
-          onApply={(mapping) => reconcileNow(inputs, asOf || nowLocalInput(), mapping, inputs.bank?.name.startsWith('unknown-bank') ?? false)}
-          error={error}
-        />
-      )}
+        {step.kind === 'map' && (
+          <BankMapping
+            fileName={inputs.bank?.name ?? 'bank statement'}
+            headers={step.headers}
+            preview={step.preview}
+            initial={step.mapping}
+            onCancel={() => setStep({ kind: 'upload' })}
+            onApply={(mapping) => reconcileNow(inputs, asOf || nowLocalInput(), mapping, inputs.bank?.name.startsWith('unknown-bank') ?? false)}
+            error={error}
+          />
+        )}
 
-      {step.kind === 'report' && <Report report={step.report} sample={step.sample} onReset={() => setStep({ kind: 'upload' })} />}
+        {step.kind === 'report' && <Report report={step.report} sample={step.sample} onReset={() => setStep({ kind: 'upload' })} />}
+      </main>
 
       <footer className="foot">
         Synthetic sample data only. Fee schedule and reversal windows are configurable defaults, not financial or legal advice.
       </footer>
-    </main>
+    </div>
   );
 }
