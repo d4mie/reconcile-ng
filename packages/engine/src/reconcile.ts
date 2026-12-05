@@ -217,7 +217,7 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
       expected: 0,
       actual: t.amount,
       variance: t.amount,
-      message: `Successful ${t.provider} payment ${t.reference} (${formatNaira(t.amount)}) has no ledger entry.`,
+      message: `Successful ${capitalise(t.provider)} payment ${t.reference} (${formatNaira(t.amount)}) has no ledger entry.`,
       records: [ref.txn(t)],
     });
   }
@@ -283,7 +283,7 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
     let method: 'settlement_reference' | 'settlement_amount' = 'settlement_reference';
     if (linked.length === 0) {
       const lo = batch.date - config.settlement.daysBefore * 24 * HOUR_MS;
-      const hi = batch.date + (config.settlement.daysAfter + 1) * 24 * HOUR_MS;
+      const hi = batch.date + config.settlement.daysAfter * 24 * HOUR_MS;
       const byAmount = credits
         .filter((b) => !usedBank.has(b.id) && b.credit === batch.net && b.date >= lo && b.date < hi)
         .sort((a, b) => Number(!mentions(b, batch.provider)) - Number(!mentions(a, batch.provider)) || Math.abs(a.date - batch.date) - Math.abs(b.date - batch.date) || a.line - b.line);
