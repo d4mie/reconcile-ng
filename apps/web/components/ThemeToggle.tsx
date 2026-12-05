@@ -18,7 +18,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="icon-btn glass press"
+      className="icon-btn press theme-toggle"
       aria-label={`Switch to ${next} mode`}
       title={`Switch to ${next} mode`}
       onClick={() => {
@@ -30,7 +30,9 @@ export function ThemeToggle() {
         }
       }}
     >
-      {theme === 'dark' ? <Sun aria-hidden size={18} /> : <Moon aria-hidden size={18} />}
+      <span className="theme-icon" key={theme}>
+        {theme === 'dark' ? <Sun aria-hidden size={17} /> : <Moon aria-hidden size={17} />}
+      </span>
     </button>
   );
 }

@@ -31,7 +31,7 @@ export function BankMapping({ fileName, headers, preview, initial, onApply, onCa
   const missing = missingBankFields(mapping);
 
   return (
-    <section className="panel glass glass-sheen rise" aria-labelledby="map-title">
+    <section className="panel m-glass m-sheen reveal" aria-labelledby="map-title">
       <div className="section-head">
         <p className="eyebrow">Step 2 of 3 · Column mapping</p>
         <h2 id="map-title">Map your bank columns</h2>
@@ -41,7 +41,7 @@ export function BankMapping({ fileName, headers, preview, initial, onApply, onCa
         </p>
       </div>
 
-      <div className="preview glass-inset">
+      <div className="preview m-inset">
         <table>
           <caption className="visually-hidden">First rows of {fileName}</caption>
           <thead>
@@ -91,16 +91,16 @@ export function BankMapping({ fileName, headers, preview, initial, onApply, onCa
         {missing.length > 0 ? `Still needed: ${missing.join(', ')}` : 'All required columns mapped.'}
       </p>
       {error && (
-        <p className="alert" role="alert">
+        <p className="banner banner-neg" role="alert">
           {error}
         </p>
       )}
       <div className="run-row">
-        <button className="btn btn-glass press" onClick={onCancel}>
+        <button className="btn btn-quiet btn-lg press" onClick={onCancel}>
           <ArrowLeft aria-hidden size={18} />
           Back
         </button>
-        <button className="btn btn-primary press" disabled={missing.length > 0} onClick={() => onApply(mapping)}>
+        <button className="btn btn-primary btn-lg press" disabled={missing.length > 0} onClick={() => onApply(mapping)}>
           Apply mapping and reconcile
           <ArrowRight aria-hidden size={18} />
         </button>

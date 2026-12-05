@@ -1,0 +1,261 @@
+/*
+ * naira-ledger family tokens, v1.
+ * Shared by Reconcile NG and Webhook Torture Chamber. Each app sets only
+ * --accent / --accent-2 / --accent-ink (+ soft) to give it its own character.
+ *
+ * Materials (pick by meaning, never by taste):
+ *   .m-solid  something you act on or read closely (tables, forms)
+ *   .m-inset  quiet output (code, previews, wells)
+ *   .m-glass  something that floats (header, drawer, hero, popovers)
+ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #05070a;
+  --surface-1: #0a0d12;
+  --surface-2: #0f131a;
+  --surface-3: #151a23;
+  --well: rgb(255 255 255 / 0.028);
+  --text: #e6ebf0;
+  --text-strong: #ffffff;
+  --text-muted: #96a2ae;
+  --text-faint: #6b7682;
+  --hairline: rgb(255 255 255 / 0.075);
+  --hairline-strong: rgb(255 255 255 / 0.14);
+
+  --pos: #3ddc97;
+  --pos-soft: rgb(61 220 151 / 0.13);
+  --neg: #ff6b81;
+  --neg-soft: rgb(255 107 129 / 0.13);
+  --warn: #f5b94d;
+  --warn-soft: rgb(245 185 77 / 0.13);
+  --info: #6cb8ff;
+  --info-soft: rgb(108 184 255 / 0.13);
+  --plum: #b8a6ff;
+  --plum-soft: rgb(184 166 255 / 0.14);
+
+  --glass-fill: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.02));
+  --glass-solid-fallback: #0f131a;
+  --glass-edge: inset 0 1px 0 0 rgb(255 255 255 / 0.09), inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  --elev-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --elev-2: 0 4px 16px -4px rgb(0 0 0 / 0.45);
+  --elev-3: 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --elev-4: 0 24px 60px -24px rgb(0 0 0 / 0.75);
+  --elev-5: 0 40px 100px -30px rgb(0 0 0 / 0.85);
+  --grain-opacity: 0.05;
+  --grain-blend: soft-light;
+  --skeleton-base: rgb(255 255 255 / 0.05);
+  --skeleton-shine: rgb(255 255 255 / 0.09);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --canvas: #f3f5f7;
+  --surface-1: #ffffff;
+  --surface-2: #f8fafb;
+  --surface-3: #eef1f4;
+  --well: rgb(15 23 32 / 0.035);
+  --text: #18212b;
+  --text-strong: #070b10;
+  --text-muted: #55616d;
+  --text-faint: #7d8893;
+  --hairline: rgb(15 23 32 / 0.09);
+  --hairline-strong: rgb(15 23 32 / 0.16);
+
+  --pos: #067a4b;
+  --pos-soft: rgb(6 122 75 / 0.1);
+  --neg: #c41e3a;
+  --neg-soft: rgb(196 30 58 / 0.09);
+  --warn: #9a5b00;
+  --warn-soft: rgb(154 91 0 / 0.1);
+  --info: #0a5fb4;
+  --info-soft: rgb(10 95 180 / 0.09);
+  --plum: #5b3fd1;
+  --plum-soft: rgb(91 63 209 / 0.09);
+
+  --glass-fill: linear-gradient(180deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.62));
+  --glass-solid-fallback: #ffffff;
+  --glass-edge: inset 0 1px 0 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(15 23 32 / 0.08);
+  --elev-1: 0 1px 2px rgb(15 23 32 / 0.05);
+  --elev-2: 0 4px 14px -4px rgb(15 23 32 / 0.08);
+  --elev-3: 0 12px 30px -14px rgb(15 23 32 / 0.14);
+  --elev-4: 0 24px 50px -24px rgb(15 23 32 / 0.2);
+  --elev-5: 0 40px 90px -30px rgb(15 23 32 / 0.25);
+  --grain-opacity: 0.035;
+  --grain-blend: multiply;
+  --skeleton-base: rgb(15 23 32 / 0.05);
+  --skeleton-shine: rgb(255 255 255 / 0.75);
+}
+
+:root {
+  --font-sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-fast: 150ms;
+  --t-med: 250ms;
+  --t-slow: 600ms;
+}
+
+/* Materials */
+.m-solid {
+  background: var(--surface-1);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px var(--hairline), var(--elev-2);
+}
+.m-inset {
+  background: var(--well);
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.m-glass {
+  position: relative;
+  background: var(--glass-fill);
+  border-radius: var(--r-lg);
+  box-shadow: var(--glass-edge), var(--elev-4);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .m-glass {
+    background: var(--glass-solid-fallback);
+  }
+}
+/* Soft corner light that sells glass on flat colour. */
+.m-sheen {
+  overflow: hidden;
+}
+.m-sheen::before {
+  content: '';
+  position: absolute;
+  inset: -40% auto auto -20%;
+  width: 70%;
+  height: 80%;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 14%, transparent), transparent);
+  pointer-events: none;
+}
+
+/* Type helpers */
+.eyebrow {
+  font: 600 11px/1.2 var(--font-sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.num,
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.copyable {
+  user-select: all;
+}
+
+/* Status pills: soft background, strong text */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font: 600 11px/1 var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pill-pos { color: var(--pos); background: var(--pos-soft); }
+.pill-neg { color: var(--neg); background: var(--neg-soft); }
+.pill-warn { color: var(--warn); background: var(--warn-soft); }
+.pill-info { color: var(--info); background: var(--info-soft); }
+.pill-plum { color: var(--plum); background: var(--plum-soft); }
+.pill-muted { color: var(--text-muted); background: var(--well); }
+
+/* Live dot */
+.live-dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--pos);
+  flex: none;
+}
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--pos) 60%, transparent);
+  animation: live-pulse 1.8s var(--ease) infinite;
+}
+.live-dot.off {
+  background: var(--text-faint);
+}
+.live-dot.off::after {
+  animation: none;
+}
+@keyframes live-pulse {
+  to {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+/* Skeleton: every block shimmers in sync because the gradient is fixed to the viewport. */
+.skeleton {
+  border-radius: var(--r-sm);
+  background: linear-gradient(100deg, var(--skeleton-base) 40%, var(--skeleton-shine) 50%, var(--skeleton-base) 60%) fixed;
+  background-size: 200vw 100%;
+  animation: skeleton-sweep 1.2s linear infinite;
+}
+@keyframes skeleton-sweep {
+  from { background-position: 100vw 0; }
+  to { background-position: -100vw 0; }
+}
+
+/* Motion: blur-and-rise reveal, staggered with --d */
+.reveal {
+  animation: reveal var(--t-slow) var(--ease) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(6px);
+  }
+}
+.press {
+  transition: transform var(--t-fast) var(--ease-spring), background-color var(--t-fast) ease, box-shadow var(--t-med) var(--ease), border-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

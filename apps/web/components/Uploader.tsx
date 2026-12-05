@@ -1,9 +1,11 @@
 'use client';
 
-import { ArrowRight, BookOpenText, Check, CircleCheck, CreditCard, Landmark, Sparkles, TableProperties } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BookOpenText, Check, CreditCard, GitCompareArrows, Landmark, ScanSearch, Sparkles, TableProperties, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { InputFile } from '@reconcile-ng/engine';
 import { readFile, type Inputs } from '../lib/run';
+import { HeroFlow } from './HeroFlow';
+import { MagneticButton } from './Magnetic';
 
 interface Props {
   inputs: Inputs;
@@ -13,57 +15,88 @@ interface Props {
   onReconcile: () => void;
   onSample: () => void;
   onSampleMapping: () => void;
-  busy: boolean;
   error: string | null;
+  onDismissError: () => void;
 }
 
-const BUCKET_PREVIEW = ['Missing', 'Duplicates', 'Fee mismatch', 'Short settlements', 'Stuck transfers'];
+const STEPS = [
+  { icon: ScanSearch, title: 'Parse', body: 'Reads Paystack, Flutterwave and Monnify-style exports, Nigerian bank layouts and double-entry journals. Integer kobo, WAT dates.' },
+  { icon: GitCompareArrows, title: 'Match', body: 'Exact on reference first, then scored on amount, date window and narration. Every record is used once.' },
+  { icon: AlertTriangle, title: 'Flag', body: 'Missing, duplicate, fee, amount, partial-settlement and stuck-transfer exceptions, with the variance in naira.' },
+];
 
-export function Uploader({ inputs, onChange, asOf, onAsOf, onReconcile, onSample, onSampleMapping, busy, error }: Props) {
+export function Uploader({ inputs, onChange, asOf, onAsOf, onReconcile, onSample, onSampleMapping, error, onDismissError }: Props) {
   const ready = inputs.processor.length > 0 && inputs.bank && inputs.ledger;
   return (
-    <div className="stack">
-      <section className="hero glass glass-sheen rise" aria-labelledby="hero-title">
-        <HeroArt />
+    <div className="stack-lg">
+      {error && (
+        <div className="banner banner-neg reveal" role="alert">
+          <AlertTriangle aria-hidden size={18} className="banner-icon" />
+          <div className="banner-body">
+            <strong>That run didn&rsquo;t go through</strong>
+            <span>{error}</span>
+          </div>
+          <div className="banner-actions">
+            <button className="btn btn-quiet btn-sm press" onClick={onSample}>
+              Use sample data
+            </button>
+            <button className="icon-btn press" onClick={onDismissError} aria-label="Dismiss">
+              <X aria-hidden size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <section className="hero m-glass m-sheen reveal" aria-labelledby="hero-title">
         <div className="hero-copy">
-        <p className="eyebrow">Back-office reconciliation</p>
-        <h1 id="hero-title" className="display">
-          Find the naira that <span className="grad-text">didn&rsquo;t add up.</span>
-        </h1>
-        <p className="lede">
-          Match your processor settlements, bank statement and ledger in one pass. Reconcile NG flags what is missing, doubled, short-settled, over-charged or stuck, and tells
-          you the net variance in ₦.
-        </p>
-        <ul className="chip-row" aria-label="What it checks">
-          {BUCKET_PREVIEW.map((b) => (
-            <li key={b} className="chip">
-              {b}
-            </li>
-          ))}
-        </ul>
-        <div className="cta-row">
-          <button className="btn btn-primary press" onClick={onSample} disabled={busy} data-testid="try-sample">
-            <Sparkles aria-hidden size={18} />
-            {busy ? 'Loading…' : 'Try with sample data'}
-          </button>
-          <button className="btn btn-glass press" onClick={onSampleMapping} disabled={busy} data-testid="try-mapping">
-            <TableProperties aria-hidden size={18} />
-            Sample with an unfamiliar bank layout
-          </button>
+          <p className="eyebrow">
+            <span className="eyebrow-accent">Back-office reconciliation</span> · Nigeria
+          </p>
+          <h1 id="hero-title" className="display">
+            Find the naira that <span className="grad-text">didn&rsquo;t add up.</span>
+          </h1>
+          <p className="lede">
+            Match processor settlements, the bank statement and your ledger in one pass. Reconcile NG flags what is missing, doubled, short-settled, over-charged or stuck,
+            and puts a number on it.
+          </p>
+          <div className="cta-row">
+            <MagneticButton className="btn btn-primary btn-lg press" onClick={onSample} data-testid="try-sample">
+              <Sparkles aria-hidden size={18} />
+              Try with sample data
+            </MagneticButton>
+            <button className="btn btn-quiet btn-lg press" onClick={onSampleMapping} data-testid="try-mapping">
+              <TableProperties aria-hidden size={18} />
+              Sample with an unfamiliar bank layout
+            </button>
+          </div>
+          <p className="fine">A synthetic week for a fictional Lagos business, with every kind of problem planted. Runs in about a second, in this tab.</p>
         </div>
-        <p className="fine">A synthetic week for a fictional Lagos business, with every kind of problem planted. Runs in about a second.</p>
-        </div>
+        <HeroFlow />
       </section>
 
-      <section className="panel glass rise" style={{ ['--d' as string]: '80ms' }} aria-labelledby="own-files">
+      <ol className="steps" aria-label="How it works">
+        {STEPS.map(({ icon: Icon, title, body }, i) => (
+          <li key={title} className="step m-solid reveal" style={{ ['--d' as string]: `${120 + i * 70}ms` }}>
+            <span className="step-icon">
+              <Icon aria-hidden size={18} />
+            </span>
+            <span className="step-index mono">0{i + 1}</span>
+            <strong>{title}</strong>
+            <p>{body}</p>
+          </li>
+        ))}
+      </ol>
+
+      <section className="panel m-solid reveal" style={{ ['--d' as string]: '320ms' }} aria-labelledby="own-files">
         <div className="section-head">
           <p className="eyebrow">Your files</p>
           <h2 id="own-files">Bring your own exports</h2>
+          <p className="muted small">Nothing is uploaded. Files are read by this page and stay on your machine.</p>
         </div>
         <div className="slots">
           <Slot
             step="01"
-            icon={<CreditCard aria-hidden size={20} />}
+            icon={<CreditCard aria-hidden size={18} />}
             title="Processor export"
             hint="Paystack, Flutterwave or Monnify-style CSV. Add the transfers export too."
             files={inputs.processor}
@@ -72,7 +105,7 @@ export function Uploader({ inputs, onChange, asOf, onAsOf, onReconcile, onSample
           />
           <Slot
             step="02"
-            icon={<Landmark aria-hidden size={20} />}
+            icon={<Landmark aria-hidden size={18} />}
             title="Bank statement"
             hint="GTBank, Access, Zenith, FirstBank, UBA-style or any CSV. Unknown layouts get a mapping step."
             files={inputs.bank ? [inputs.bank] : []}
@@ -80,7 +113,7 @@ export function Uploader({ inputs, onChange, asOf, onAsOf, onReconcile, onSample
           />
           <Slot
             step="03"
-            icon={<BookOpenText aria-hidden size={20} />}
+            icon={<BookOpenText aria-hidden size={18} />}
             title="Ledger or orders"
             hint="Double-entry journal lines (account, debit, credit) or an orders export."
             files={inputs.ledger ? [inputs.ledger] : []}
@@ -94,16 +127,11 @@ export function Uploader({ inputs, onChange, asOf, onAsOf, onReconcile, onSample
             <input className="input" type="datetime-local" value={asOf} onChange={(e) => onAsOf(e.target.value)} />
             <small className="muted">Used to age pending and failed transfers. Leave blank for now.</small>
           </label>
-          <button className="btn btn-primary press" disabled={!ready} onClick={onReconcile}>
+          <button className="btn btn-primary btn-lg press" disabled={!ready} onClick={onReconcile}>
             Reconcile
             <ArrowRight aria-hidden size={18} />
           </button>
         </div>
-        {error && (
-          <p className="alert" role="alert">
-            {error}
-          </p>
-        )}
       </section>
     </div>
   );
@@ -133,7 +161,7 @@ function Slot({
   }
   return (
     <label
-      className={`slot press-soft ${files.length ? 'filled' : ''} ${over ? 'over' : ''}`}
+      className={`slot ${files.length ? 'filled' : ''} ${over ? 'over' : ''}`}
       onDragOver={(e) => {
         e.preventDefault();
         setOver(true);
@@ -147,7 +175,7 @@ function Slot({
     >
       <span className="slot-top">
         <span className="slot-icon">{icon}</span>
-        <span className="slot-step">{step}</span>
+        <span className="slot-step mono">{step}</span>
       </span>
       <strong className="slot-title">{title}</strong>
       <span className="muted small">{hint}</span>
@@ -155,52 +183,16 @@ function Slot({
         <ul className="file-list">
           {files.map((f) => (
             <li key={f.name}>
-              <Check aria-hidden size={14} /> {f.name}
+              <Check aria-hidden size={14} /> <span className="mono">{f.name}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <span className="drop">Drop CSV or click to choose</span>
+        <span className="drop">
+          <span className="drop-kbd">Drop CSV</span> or click to choose
+        </span>
       )}
       <input className="visually-hidden" type="file" accept=".csv,text/csv" multiple={multiple} onChange={(e) => void handle(e.target.files)} />
     </label>
-  );
-}
-
-/** Decorative: the three sources converging on one answer. Labels only, no figures. */
-function HeroArt() {
-  return (
-    <div className="hero-art" aria-hidden="true">
-      <svg className="hero-lines" viewBox="0 0 360 360" preserveAspectRatio="none">
-        <path d="M70 70 C 150 90, 160 160, 180 180" />
-        <path d="M300 120 C 240 140, 210 160, 180 180" />
-        <path d="M90 300 C 140 260, 160 210, 180 180" />
-      </svg>
-      <div className="art-card glass art-1">
-        <CreditCard size={16} />
-        <span>
-          <b>Processor</b>
-          <i>settlement batch</i>
-        </span>
-      </div>
-      <div className="art-card glass art-2">
-        <Landmark size={16} />
-        <span>
-          <b>Bank</b>
-          <i>NIP credit</i>
-        </span>
-      </div>
-      <div className="art-card glass art-3">
-        <BookOpenText size={16} />
-        <span>
-          <b>Ledger</b>
-          <i>Dr clearing · Cr revenue</i>
-        </span>
-      </div>
-      <div className="art-core glass-strong">
-        <CircleCheck size={22} />
-        <span>Reconciled</span>
-      </div>
-    </div>
   );
 }
