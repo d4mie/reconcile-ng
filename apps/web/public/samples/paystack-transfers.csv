@@ -1,9 +1,0 @@
-SYNTHETIC SAMPLE DATA - Paystack-style transfers export (fictional recipients).
-Reference,Transfer Code,Amount,Status,Recipient,Reason,Created At,Updated At,Currency
-TRF-OJF-2026-0201,TRF_synthetic001,350000.00,success,Ikeja Farm Supplies (fictional),Supplier invoice 0201,2026-11-03 10:00:00,2026-11-03 10:01:00,NGN
-TRF-OJF-2026-0202,TRF_synthetic002,125000.00,success,Lekki Packaging Co (fictional),Packaging,2026-11-04 11:15:00,2026-11-04 11:16:00,NGN
-TRF-OJF-2026-0203,TRF_synthetic003,80000.00,failed,Yaba Logistics (fictional),Dispatch riders,2026-11-04 09:30:00,2026-11-04 09:45:00,NGN
-TRF-OJF-2026-0204,TRF_synthetic004,220000.00,pending,Abeokuta Grains (fictional),Supplier invoice 0204,2026-11-05 09:00:00,2026-11-05 09:00:00,NGN
-TRF-OJF-2026-0205,TRF_synthetic005,67500.00,failed,Surulere Gas (fictional),Cooking gas refill,2026-11-05 12:00:00,2026-11-05 12:20:00,NGN
-TRF-OJF-2026-0206,TRF_synthetic006,43000.00,pending,Ojota Market Stall 14 (fictional),Vegetables,2026-11-06 10:00:00,2026-11-06 10:00:00,NGN
-TRF-OJF-2026-0207,TRF_synthetic007,99000.00,pending,Mushin Cold Room (fictional),Cold storage,2026-11-07 15:00:00,2026-11-07 15:00:00,NGN
