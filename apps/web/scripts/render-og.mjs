@@ -72,7 +72,7 @@ p.sub{margin-top:22px;font-size:22px;line-height:1.45;color:#96a2ae;max-width:52
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.setContent(html, { waitUntil: 'load' });
-await page.evaluate(() => document.fonts.ready);
+await page.evaluate('document.fonts.ready'); // runs in the page
 await page.screenshot({ path: join(root, 'public', 'og.png') });
 const iconPage = await browser.newPage({ viewport: { width: 180, height: 180 } });
 await iconPage.setContent(`<body style="margin:0">${icon.replace('<svg', '<svg width="180" height="180"')}</body>`);
