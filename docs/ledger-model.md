@@ -73,4 +73,4 @@ The transfer fails, so it is reversed
 
 ## Sharing with Webhook Torture Chamber
 
-The plan is to move `ledger.ts` into a small shared package (for example `@d4mie/ledger`) that both projects depend on, with a Postgres table pair (`journals`, `postings`) and a unique index on `journals.idempotency_key`. Webhook Torture Chamber would then prove the consumer posts each event exactly once under replays and reordering, and Reconcile NG would prove the resulting books agree with the processor and the bank.
+The plan is to move `ledger.ts` into a small shared package named `naira-ledger` that both projects depend on, with a Postgres table pair (`journals`, `postings`) and a unique index on `journals.idempotency_key`. Webhook Torture Chamber would then prove the consumer posts each event exactly once under replays and reordering, and Reconcile NG would prove the resulting books agree with the processor and the bank.

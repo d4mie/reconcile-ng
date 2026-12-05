@@ -148,7 +148,7 @@ docs/             ledger model, fee schedule, screenshots
 
 - Match ledger settlement journals (Dr bank / Cr clearing) to bank credits, and reconcile bank debits.
 - Real Flutterwave and Monnify sample exports once layouts are confirmed against live dashboards.
-- Shared `@d4mie/ledger` package and Postgres schema with Webhook Torture Chamber.
+- Shared `naira-ledger` package and Postgres schema with Webhook Torture Chamber.
 - Optional saved runs (local IndexedDB first; a database only if multi-user is needed).
 
 ## Licence

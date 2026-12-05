@@ -8,6 +8,8 @@
  * changes. `idempotencyKey` lets a webhook consumer post the same event
  * twice without creating two journals; the reconciler flags it when an
  * export shows that it happened anyway.
+ *
+ * Planned home: the shared `naira-ledger` package (see docs/ledger-model.md).
  */
 import { assertKobo, type Kobo } from './money';
 import type { EpochMs } from './dates';
