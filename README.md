@@ -1,6 +1,8 @@
 # Reconcile NG
 
-Reconcile Nigerian payment processor settlements, bank statements and ledgers. Reconcile NG flags missing, duplicate, fee-mismatched, short-settled and stuck transactions, and it runs entirely on your machine.
+Reconcile Nigerian payment processor settlements, bank statements and ledgers.
+
+**Live demo: https://d4mie.github.io/reconcile-ng/** (click "Try with sample data"; everything runs in your browser) Reconcile NG flags missing, duplicate, fee-mismatched, short-settled and stuck transactions, and it runs entirely on your machine.
 
 ![Reconcile NG report](docs/screenshots/2a-report-overview.png)
 <!-- TODO: replace with a 90-second demo GIF (docs/demo.gif) -->
