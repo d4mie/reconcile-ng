@@ -10,4 +10,4 @@ next-env.d.ts
 report.json
 test-results/
 playwright-report/
-public/samples/
+apps/web/public/samples/
