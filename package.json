@@ -1,0 +1,36 @@
+{
+  "name": "reconcile-ng-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Reconcile Nigerian payment processor settlements, bank statements and ledgers.",
+  "license": "MIT",
+  "workspaces": [
+    "packages/engine",
+    "packages/cli",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build -w reconcile-ng && npm run build -w @reconcile-ng/web",
+    "build:cli": "npm run build -w reconcile-ng",
+    "dev": "npm run dev -w @reconcile-ng/web",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "samples": "tsx scripts/generate-samples.ts",
+    "demo": "npm run build:cli && npx reconcile-ng --processor samples/paystack-transactions.csv --processor samples/paystack-transfers.csv --bank samples/gtb-statement.csv --ledger samples/ledger-journal.csv --as-of 2026-11-07T18:00:00+01:00 --out report.json"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
