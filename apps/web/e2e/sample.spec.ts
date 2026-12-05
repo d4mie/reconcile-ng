@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const key = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', '..', 'samples', 'expected-exceptions.json'), 'utf8')) as {
   exceptions: { type: string }[];
@@ -18,9 +18,23 @@ const LABELS: Record<string, string> = {
 const expectedCounts = Object.fromEntries(Object.keys(LABELS).map((t) => [t, key.exceptions.filter((e) => e.type === t).length]));
 const shots = process.env.SCREENSHOTS_DIR;
 
+/** Full-page capture that keeps fixed layers (backdrop, frame) whole: grow the viewport instead of stitching. */
+async function fullShot(page: Page, name: string) {
+  if (!shots) return;
+  const size = page.viewportSize()!;
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width: size.width, height });
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: join(shots, name) });
+  await page.setViewportSize(size);
+}
+
 test('one-click sample run flags every exception type', async ({ page }) => {
   await page.goto('/');
-  if (shots) await page.screenshot({ path: join(shots, '1-upload.png') });
+  if (shots) {
+    await page.waitForTimeout(900);
+    await fullShot(page, '1-upload.png');
+  }
   await page.getByTestId('try-sample').click();
   const report = page.getByTestId('report');
   await expect(report).toBeVisible();
@@ -32,11 +46,20 @@ test('one-click sample run flags every exception type', async ({ page }) => {
     expect(expectedCounts[type], `${type} is planted in the sample data`).toBeGreaterThan(0);
   }
   await expect(report.locator('table.exceptions tbody tr')).toHaveCount(key.exceptions.length);
-  if (shots) await page.screenshot({ path: join(shots, '2-report.png'), fullPage: true });
+  await expect(report.getByTestId('net-variance')).toHaveText(/₦/);
+  if (shots) {
+    await page.waitForTimeout(1200);
+    await fullShot(page, '2-report.png');
+    await page.screenshot({ path: join(shots, '2a-report-overview.png') });
+  }
 
   await report.locator('.bucket', { hasText: 'Stuck or failed transfer' }).click();
   await expect(report.locator('table.exceptions tbody tr')).toHaveCount(expectedCounts.stuck_transfer!);
-  if (shots) await page.locator('.report').screenshot({ path: join(shots, '3-stuck-transfers.png') });
+  if (shots) {
+    await page.waitForTimeout(900); // let the rise-in finish
+    await fullShot(page, '3-stuck-transfers.png');
+  }
+  await report.getByRole('button', { name: 'Show all' }).click();
 
   const download = page.waitForEvent('download');
   await report.getByRole('button', { name: 'Export CSV' }).click();
@@ -51,7 +74,10 @@ test('unfamiliar bank layout goes through the column-mapping step', async ({ pag
   await page.getByLabel('Narration / remarks').selectOption('Info');
   await page.getByLabel('Credit (money in)').selectOption('Inflow');
   await page.getByLabel('Debit (money out)').selectOption('Outflow');
-  if (shots) await page.screenshot({ path: join(shots, '4-column-mapping.png'), fullPage: true });
+  if (shots) {
+    await page.waitForTimeout(900);
+    await fullShot(page, '4-column-mapping.png');
+  }
   await page.getByRole('button', { name: 'Apply mapping and reconcile' }).click();
   await expect(page.getByTestId('report').locator('table.exceptions tbody tr')).toHaveCount(key.exceptions.length);
 });
@@ -65,4 +91,39 @@ test('nothing is sent anywhere except same-origin static files', async ({ page }
   await page.getByTestId('try-sample').click();
   await expect(page.getByTestId('report')).toBeVisible();
   expect(external).toEqual([]);
+});
+
+test('dark by default; the light theme toggle persists across reloads', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Switch to light mode' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByTestId('try-sample').click();
+  await expect(page.getByTestId('report')).toBeVisible();
+  if (shots) {
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: join(shots, '5-report-light.png') });
+  }
+});
+
+test('mobile layout turns the exceptions table into cards', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.getByTestId('try-sample').click();
+  const report = page.getByTestId('report');
+  await expect(report.locator('table.exceptions tbody tr')).toHaveCount(key.exceptions.length);
+  await expect(report.locator('table.exceptions thead')).toBeHidden();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  if (shots) {
+    await page.screenshot({ path: join(shots, '6-mobile-report.png') });
+    await report.locator('.buckets').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(shots, '6b-mobile-buckets.png') });
+    await report.locator('table.exceptions').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(shots, '6c-mobile-exceptions.png') });
+  }
+  await context.close();
 });

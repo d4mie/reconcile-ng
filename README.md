@@ -2,7 +2,7 @@
 
 Reconcile Nigerian payment processor settlements, bank statements and ledgers. Reconcile NG flags missing, duplicate, fee-mismatched, short-settled and stuck transactions, and it runs entirely on your machine.
 
-![Demo GIF placeholder](docs/screenshots/2-report.png)
+![Reconcile NG report](docs/screenshots/2a-report-overview.png)
 <!-- TODO: replace with a 90-second demo GIF (docs/demo.gif) -->
 
 ## The problem
@@ -112,11 +112,26 @@ All sample files are **synthetic**: a fictional business, `@example.com` custome
 
 ## Screenshots
 
-| Upload | Report |
+Dark-first glass UI with a light mode. Captured by the browser test (`SCREENSHOTS_DIR=... npm run e2e -w @reconcile-ng/web`) on synthetic data.
+
+| Upload | Report overview |
 | --- | --- |
-| ![Upload](docs/screenshots/1-upload.png) | ![Report](docs/screenshots/2-report.png) |
+| ![Upload](docs/screenshots/1-upload.png) | ![Report overview](docs/screenshots/2a-report-overview.png) |
+| **Full report** | **Light mode** |
+| ![Full report](docs/screenshots/2-report.png) | ![Light mode](docs/screenshots/5-report-light.png) |
 | **Stuck transfers filter** | **Column mapping** |
 | ![Stuck transfers](docs/screenshots/3-stuck-transfers.png) | ![Column mapping](docs/screenshots/4-column-mapping.png) |
+
+Mobile: [report](docs/screenshots/6-mobile-report.png) · [buckets](docs/screenshots/6b-mobile-buckets.png) · [exceptions as cards](docs/screenshots/6c-mobile-exceptions.png)
+
+### Design notes
+
+- **Glass surfaces:** a translucent gradient fill over a blurred, colour-meshed backdrop, a hairline light border, an inset top highlight, a deep soft shadow, and a corner sheen on hero cards.
+- **Type:** Montserrat for display and wide-tracked eyebrows, Inter for body text, and JetBrains Mono for every ₦ figure (tabular numbers, so columns line up). The fonts are self-hosted, so the page makes no third-party requests.
+- **Colour:** emerald and teal mark "reconciled". Red, amber, violet and sky are reserved for exception buckets, and each bucket keeps its colour from tile to table row.
+- **Motion:** staggered rise-in with a blur-to-sharp reveal, springy button presses, and variance bars that grow in. All of it is switched off under `prefers-reduced-motion`.
+- **Theme:** dark by default. The toggle persists the choice and is applied before first paint, so there's no flash.
+- **Accessibility:** focus rings on every control, labelled inputs, `aria-pressed` on bucket filters, live regions for counts, and status shown by text as well as colour. Below 720px the table becomes cards.
 
 ## Project layout
 
