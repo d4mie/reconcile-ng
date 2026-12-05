@@ -258,7 +258,7 @@ for (const [id, s] of [...settlements].sort()) {
   }
 }
 for (const r of directReceipts) bank.push({ day: r.day, ref: `NIP${nip++}`, debit: 0, credit: r.amount, remarks: `NIP TRF FROM ${r.payer}/${r.ref}` });
-const unbookedRef = `NIP${nip++}`;
+const unbookedRef = `NIP${nip}`;
 bank.push({ day: 6, ref: unbookedRef, debit: 0, credit: 8_500_000, remarks: 'NIP TRF FROM ADEBAYO TRADING/INV-2026-0121' });
 plant('missing_in_ledger', 'bank_credit_not_booked', unbookedRef, 'Customer transfer for INV-2026-0121 received but never booked');
 bank.push({ day: 2, ref: 'SAL-NOV', debit: 120_000_000, credit: 0, remarks: 'SALARY BATCH NOV 2026' });

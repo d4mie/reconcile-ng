@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Sample data is reproducible
+        run: npm run samples && git diff --exit-code samples/
+      - name: Build CLI and reconcile the samples
+        run: |
+          npm run build:cli
+          set +e
+          npx reconcile-ng \
+            --processor samples/paystack-transactions.csv \
+            --processor samples/paystack-transfers.csv \
+            --bank samples/gtb-statement.csv \
+            --ledger samples/ledger-journal.csv \
+            --as-of 2026-11-07T18:00:00+01:00 \
+            --out report.json --fail-on-exceptions
+          code=$?
+          set -e
+          test "$code" -eq 1 || { echo "expected exit code 1 (exceptions found), got $code"; exit 1; }
+          node -e '
+            const r = require("./report.json");
+            const k = require("./samples/expected-exceptions.json");
+            const got = r.exceptions.map(e => [e.type, e.subtype, e.reference].join("|")).sort();
+            const want = k.exceptions.map(e => [e.type, e.subtype, e.reference].join("|")).sort();
+            if (JSON.stringify(got) !== JSON.stringify(want)) { console.error({ got, want }); process.exit(1); }
+            console.log("CLI flagged all", got.length, "planted exceptions");
+          '
+      - name: Build web app
+        run: npm run build -w @reconcile-ng/web
+
+  e2e:
+    name: Browser test (sample demo)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npm run build -w @reconcile-ng/web
+      - run: mkdir -p screenshots && SCREENSHOTS_DIR=$PWD/screenshots npm run e2e -w @reconcile-ng/web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-screenshots
+          path: screenshots/

@@ -1,2 +1,141 @@
-# reconcile-ng
-Reconcile Nigerian payment processor settlements, bank statements and ledgers. Flags missing, duplicate, fee-mismatched and stuck transfers.
+# Reconcile NG
+
+Reconcile Nigerian payment processor settlements, bank statements and ledgers. Reconcile NG flags missing, duplicate, fee-mismatched, short-settled and stuck transactions, and it runs entirely on your machine.
+
+![Demo GIF placeholder](docs/screenshots/2-report.png)
+<!-- TODO: replace with a 90-second demo GIF (docs/demo.gif) -->
+
+## The problem
+
+A business that takes payments through Paystack, Flutterwave or Monnify has three versions of the truth:
+
+1. **The processor** says which payments succeeded, what fee it took, and which settlement batch paid them out.
+2. **The bank statement** says what actually arrived, usually as one lump credit per settlement batch.
+3. **The ledger** says what the business thinks happened, often posted by webhook handlers.
+
+They drift. Webhooks get replayed and book a payment twice. A settlement lands short, twice, or not at all. A fee is charged above the published cap. A transfer sits in `pending` for two days while the ledger already shows the money gone. Finding these by hand in three spreadsheets is slow and error-prone. Reconcile NG does it in one pass and tells you, in Naira, how far off you are.
+
+## What it finds
+
+| Bucket | Example |
+| --- | --- |
+| Matched | Exact on reference, or fuzzy on amount, date window and narration |
+| Missing in ledger / processor / bank | Paid on Paystack but never booked; booked but never paid; settled but never received |
+| Duplicate | Same settlement credited twice; same payment booked twice (with the reused idempotency key named) |
+| Fee mismatch | Actual fee vs a [config-driven fee schedule](docs/fee-schedule.md) |
+| Amount mismatch | Same reference, different amounts |
+| Partial settlement | Bank received less than the batch net |
+| Stuck or failed transfer | Pending past a 24h review / 48h escalation window, or failed without a ledger reversal |
+
+Every exception carries the expected amount, actual amount, a signed variance (cash minus books, so negative means money is missing), and the source file line numbers. The summary totals each bucket and the net variance in ₦. Exceptions export to CSV and the full report to JSON.
+
+## Quickstart
+
+Requires Node 20+.
+
+```bash
+git clone https://github.com/d4mie/reconcile-ng && cd reconcile-ng
+npm install
+
+# Web app: open http://localhost:3000 and click "Try with sample data"
+npm run dev
+
+# CLI
+npm run build:cli
+npx reconcile-ng \
+  --processor samples/paystack-transactions.csv \
+  --processor samples/paystack-transfers.csv \
+  --bank samples/gtb-statement.csv \
+  --ledger samples/ledger-journal.csv \
+  --as-of 2026-11-07T18:00:00+01:00 \
+  --out report.json
+```
+
+Useful CLI flags: `--out report.csv` (exceptions only), `--fees my-fees.json`, `--bank-map "date=Txn Day,narration=Info,credit=Inflow,debit=Outflow"` for unknown bank layouts, `--review-hours` / `--escalate-hours`, and `--fail-on-exceptions` to use it in a cron job or CI. Run `npx reconcile-ng --help` for the rest.
+
+Other scripts: `npm test`, `npm run lint`, `npm run typecheck`, `npm run samples` (regenerate the synthetic data), `npm run e2e -w @reconcile-ng/web` (browser test, after `npm run build`).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Inputs["CSV files (stay on your machine)"]
+    P[Processor export<br/>Paystack / Flutterwave / Monnify]
+    B[Bank statement<br/>GTB, Access, Zenith, FirstBank, UBA or mapped]
+    L[Ledger<br/>journal lines or orders]
+  end
+  subgraph Engine["@reconcile-ng/engine (pure TypeScript, no I/O)"]
+    A[Adapters<br/>header detection, aliases,<br/>kobo + WAT parsing]
+    M[Matcher<br/>exact ref, then scored fuzzy]
+    R[Reconcile pipeline<br/>duplicates, fees, settlements,<br/>bank receipts, transfers]
+    S[Report<br/>summary, CSV / JSON export]
+  end
+  P & B & L --> A --> M --> R --> S
+  S --> W[Next.js static app<br/>runs in the browser]
+  S --> C[CLI<br/>npx reconcile-ng]
+```
+
+- `packages/engine` is framework-free and has no Node, DOM or clock access (lint rules enforce this). The same code runs in the CLI and the browser. Given the same files and `asOf`, the output is identical.
+- `apps/web` is a Next.js app built as a **static export**. There is no server to upload to. A browser test checks that the sample run makes no requests beyond the page's own static files.
+- `packages/cli` bundles the engine into a single dependency-free file.
+- Money is **integer kobo** end to end. Amount strings are parsed digit by digit, and percentages use BigInt with half-up rounding. Floats never touch money.
+- Times without an offset are read as West Africa Time (UTC+01:00).
+
+## How matching works
+
+Matching runs in stages, each one-to-one:
+
+1. **Clean up.** Every file is parsed into typed records: amounts in kobo, dates in WAT, references normalised (upper-case, punctuation removed). Bank preambles and footers are skipped by finding the most header-like row.
+2. **Duplicates first.** Two successful processor rows with the same reference, or two ledger collections for one payment, are flagged before matching, so a duplicate can't steal another record's match.
+3. **Processor ↔ ledger, per payment.**
+   - *Exact pass:* same normalised reference.
+   - *Fuzzy pass:* for what's left, score every pair whose amounts agree and whose dates are within 3 days:
+     `score = 0.4 (amount agrees) + 0.2 × date closeness + 0.4 × text similarity`.
+     Text similarity is 1 if one side quotes the other's reference, or both share a customer email or long id. Otherwise it is the word overlap. Pairs scoring at least 0.65 are accepted, best first. Same amount and same day alone scores 0.6, so two unrelated ₦5,000 payments are never paired blindly.
+   - Exact matches with different amounts become **amount mismatches**. Leftovers become **missing in ledger** or **missing in processor**.
+4. **Fees.** Each successful payment's fee is recomputed from the fee schedule and compared.
+5. **Settlements ↔ bank.** Processor payments are grouped by settlement batch, and the expected net is summed. A bank credit is linked by the batch id in its narration, or failing that by exact amount within a −1 to +2 day window. Short means **partial settlement**, a second credit for the same batch means **double settlement**, and no credit after the window means **missing in bank**. Batches still inside the window are noted as "not yet due" rather than flagged.
+6. **Bank ↔ ledger.** Remaining bank credits are matched, with the same two passes, to ledger entries that debit a bank account directly (e.g. invoices paid by transfer).
+7. **Transfers.** Processor transfers are aged against `asOf`. Pending past 24h is flagged for review, past 48h it is escalated, and a failed transfer whose ledger debit was never reversed is flagged. Successful transfers must have a ledger payout, and vice versa.
+
+The ledger side is a double-entry journal. See [docs/ledger-model.md](docs/ledger-model.md) for how intent is read from accounts, and how this model is designed to be shared with [Webhook Torture Chamber](https://github.com/d4mie/webhook-torture-chamber).
+
+## Fees, timelines and other careful wording
+
+- **Fees.** The default rule is Paystack Nigeria local pricing as listed on [paystack.com/pricing](https://paystack.com/pricing): 1.5% + ₦100, ₦100 waived under ₦2,500, capped at ₦2,000. Verify the current figures before relying on them, and override with `--fees`. No Flutterwave or Monnify defaults ship, because their pricing was not verified for this project. See [docs/fee-schedule.md](docs/fee-schedule.md).
+- **Transfer windows.** The 24h and 48h thresholds are a nod to the Central Bank of Nigeria's expectations that failed electronic transfers and disputes are resolved promptly. They are configurable review thresholds chosen for this tool, not a statement of what any regulation requires. Check the current CBN circulars for your case.
+- **Bank layouts.** The bank presets are based on commonly seen export column names. Banks change their formats, so any statement that does not match goes through the column-mapping step.
+
+## Sample data
+
+All sample files are **synthetic**: a fictional business, `@example.com` customers, and generated references. They plant at least one case of every exception type, and `samples/expected-exceptions.json` is the answer key that the unit tests, the CLI check in CI, and the browser test all verify against. See [samples/README.md](samples/README.md).
+
+## Screenshots
+
+| Upload | Report |
+| --- | --- |
+| ![Upload](docs/screenshots/1-upload.png) | ![Report](docs/screenshots/2-report.png) |
+| **Stuck transfers filter** | **Column mapping** |
+| ![Stuck transfers](docs/screenshots/3-stuck-transfers.png) | ![Column mapping](docs/screenshots/4-column-mapping.png) |
+
+## Project layout
+
+```
+packages/engine   pure reconciliation engine + unit tests
+packages/cli      `reconcile-ng` command
+apps/web          Next.js static app (upload, mapping, report)
+samples/          synthetic data + answer key
+scripts/          sample generator
+docs/             ledger model, fee schedule, screenshots
+```
+
+## Roadmap
+
+- Match ledger settlement journals (Dr bank / Cr clearing) to bank credits, and reconcile bank debits.
+- Real Flutterwave and Monnify sample exports once layouts are confirmed against live dashboards.
+- Shared `@d4mie/ledger` package and Postgres schema with Webhook Torture Chamber.
+- Optional saved runs (local IndexedDB first; a database only if multi-user is needed).
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

@@ -1,0 +1,18 @@
+{
+  "name": "example",
+  "tolerance": 0,
+  "rules": [
+    {
+      "id": "paystack-ng-local",
+      "provider": "paystack",
+      "channels": ["*"],
+      "scope": "local",
+      "percentBps": 150,
+      "flat": 10000,
+      "flatWaivedBelow": 250000,
+      "cap": 200000,
+      "source": "https://paystack.com/pricing (Nigeria, local transactions). Verify before use.",
+      "checkedOn": null
+    }
+  ]
+}
