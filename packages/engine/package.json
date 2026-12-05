@@ -1,0 +1,16 @@
+{
+  "name": "@reconcile-ng/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure, framework-free reconciliation engine for Nigerian payments. Integer kobo throughout.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json"
+  }
+}

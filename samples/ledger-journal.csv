@@ -1,0 +1,101 @@
+entry_id,posted_at,reference,account,debit,credit,description,idempotency_key
+JRN-0001,2026-11-02 09:12:30,ojf_ykju95hn6t,assets:processor_clearing:paystack,109450.00,,Order ORD-10401 paid by segun.2@example.com,evt_charge_ojf_ykju95hn6t
+JRN-0001,2026-11-02 09:12:30,ojf_ykju95hn6t,revenue:sales,,109450.00,Order ORD-10401 paid by segun.2@example.com,evt_charge_ojf_ykju95hn6t
+JRN-0002,2026-11-02 12:11:30,ORD-10402,assets:processor_clearing:paystack,7700.00,,Order ORD-10402 paid by musa.3@example.com,evt_charge_ojf_7z8wna3vms
+JRN-0002,2026-11-02 12:11:30,ORD-10402,revenue:sales,,7700.00,Order ORD-10402 paid by musa.3@example.com,evt_charge_ojf_7z8wna3vms
+JRN-0003,2026-11-02 15:01:30,ojf_hkpgaavwim,assets:processor_clearing:paystack,237750.00,,Order ORD-10405 paid by obinna.6@example.com,evt_charge_ojf_hkpgaavwim
+JRN-0003,2026-11-02 15:01:30,ojf_hkpgaavwim,revenue:sales,,237750.00,Order ORD-10405 paid by obinna.6@example.com,evt_charge_ojf_hkpgaavwim
+JRN-0004,2026-11-02 15:28:30,ojf_5xcm2mjdvj,assets:processor_clearing:paystack,227700.00,,Order ORD-10404 paid by chiamaka.5@example.com,evt_charge_ojf_5xcm2mjdvj
+JRN-0004,2026-11-02 15:28:30,ojf_5xcm2mjdvj,revenue:sales,,227700.00,Order ORD-10404 paid by chiamaka.5@example.com,evt_charge_ojf_5xcm2mjdvj
+JRN-0005,2026-11-02 17:04:30,ojf_mncke4e6y4,assets:processor_clearing:paystack,97800.00,,Order ORD-10403 paid by segun.4@example.com,evt_charge_ojf_mncke4e6y4
+JRN-0005,2026-11-02 17:04:30,ojf_mncke4e6y4,revenue:sales,,97800.00,Order ORD-10403 paid by segun.4@example.com,evt_charge_ojf_mncke4e6y4
+JRN-0006,2026-11-02 20:14:30,ojf_8zzuzxfny7,assets:processor_clearing:paystack,144450.00,,Order ORD-10400 paid by temi.1@example.com,evt_charge_ojf_8zzuzxfny7
+JRN-0006,2026-11-02 20:14:30,ojf_8zzuzxfny7,revenue:sales,,144450.00,Order ORD-10400 paid by temi.1@example.com,evt_charge_ojf_8zzuzxfny7
+JRN-0007,2026-11-02 21:25:30,ojf_k8j4dqx9g6,assets:processor_clearing:paystack,212450.00,,Order ORD-10406 paid by segun.7@example.com,evt_charge_ojf_k8j4dqx9g6
+JRN-0007,2026-11-02 21:25:30,ojf_k8j4dqx9g6,revenue:sales,,212450.00,Order ORD-10406 paid by segun.7@example.com,evt_charge_ojf_k8j4dqx9g6
+JRN-0044,2026-11-03 10:00:00,TRF-OJF-2026-0201,liabilities:supplier_payables,350000.00,,Payout to Ikeja Farm Supplies (fictional),payout_TRF-OJF-2026-0201
+JRN-0044,2026-11-03 10:00:00,TRF-OJF-2026-0201,assets:processor_clearing:paystack,,350000.00,Payout to Ikeja Farm Supplies (fictional),payout_TRF-OJF-2026-0201
+JRN-0008,2026-11-03 11:03:30,ojf_9q3qmve4x8,assets:processor_clearing:paystack,180000.00,,Order ORD-10436 paid by adaeze.37@example.com,evt_charge_ojf_9q3qmve4x8
+JRN-0008,2026-11-03 11:03:30,ojf_9q3qmve4x8,revenue:sales,,180000.00,Order ORD-10436 paid by adaeze.37@example.com,evt_charge_ojf_9q3qmve4x8
+JRN-0041,2026-11-03 12:00:00,INV-2026-0112,assets:bank:gtb,475000.00,,Invoice INV-2026-0112 paid by bank transfer,inv_INV-2026-0112
+JRN-0041,2026-11-03 12:00:00,INV-2026-0112,revenue:sales,,475000.00,Invoice INV-2026-0112 paid by bank transfer,inv_INV-2026-0112
+JRN-0009,2026-11-03 12:18:30,ojf_si5t6z6ars,assets:processor_clearing:paystack,185500.00,,Order ORD-10412 paid by zainab.13@example.com,evt_charge_ojf_si5t6z6ars
+JRN-0009,2026-11-03 12:18:30,ojf_si5t6z6ars,revenue:sales,,185500.00,Order ORD-10412 paid by zainab.13@example.com,evt_charge_ojf_si5t6z6ars
+JRN-0010,2026-11-03 13:42:30,ojf_gxedqk7xme,assets:processor_clearing:paystack,45300.00,,Order ORD-10413 paid by ibrahim.14@example.com,evt_charge_ojf_gxedqk7xme
+JRN-0010,2026-11-03 13:42:30,ojf_gxedqk7xme,revenue:sales,,45300.00,Order ORD-10413 paid by ibrahim.14@example.com,evt_charge_ojf_gxedqk7xme
+JRN-0011,2026-11-03 15:37:30,ojf_qe3ygqm8ff,assets:processor_clearing:paystack,112800.00,,Order ORD-10411 paid by adaeze.12@example.com,evt_charge_ojf_qe3ygqm8ff
+JRN-0011,2026-11-03 15:37:30,ojf_qe3ygqm8ff,revenue:sales,,112800.00,Order ORD-10411 paid by adaeze.12@example.com,evt_charge_ojf_qe3ygqm8ff
+JRN-0012,2026-11-03 16:16:30,ojf_zitqsiqksx,assets:processor_clearing:paystack,123200.00,,Order ORD-10409 paid by halima.10@example.com,evt_charge_ojf_zitqsiqksx
+JRN-0012,2026-11-03 16:16:30,ojf_zitqsiqksx,revenue:sales,,123200.00,Order ORD-10409 paid by halima.10@example.com,evt_charge_ojf_zitqsiqksx
+JRN-0013,2026-11-03 20:03:30,ojf_wyjhydgez3,assets:processor_clearing:paystack,72200.00,,Order ORD-10407 paid by temi.8@example.com,evt_charge_ojf_wyjhydgez3
+JRN-0013,2026-11-03 20:03:30,ojf_wyjhydgez3,revenue:sales,,72200.00,Order ORD-10407 paid by temi.8@example.com,evt_charge_ojf_wyjhydgez3
+JRN-0014,2026-11-03 20:48:30,ojf_neuap5yp2r,assets:processor_clearing:paystack,146300.00,,Order ORD-10410 paid by kemi.11@example.com,evt_charge_ojf_neuap5yp2r
+JRN-0014,2026-11-03 20:48:30,ojf_neuap5yp2r,revenue:sales,,146300.00,Order ORD-10410 paid by kemi.11@example.com,evt_charge_ojf_neuap5yp2r
+JRN-0015,2026-11-04 08:56:30,ojf_pz5sh4286e,assets:processor_clearing:paystack,62750.00,,Order ORD-10416 paid by tunde.17@example.com,evt_charge_ojf_pz5sh4286e
+JRN-0015,2026-11-04 08:56:30,ojf_pz5sh4286e,revenue:sales,,62750.00,Order ORD-10416 paid by tunde.17@example.com,evt_charge_ojf_pz5sh4286e
+JRN-0046,2026-11-04 09:30:00,TRF-OJF-2026-0203,liabilities:supplier_payables,80000.00,,Payout to Yaba Logistics (fictional),payout_TRF-OJF-2026-0203
+JRN-0046,2026-11-04 09:30:00,TRF-OJF-2026-0203,assets:processor_clearing:paystack,,80000.00,Payout to Yaba Logistics (fictional),payout_TRF-OJF-2026-0203
+JRN-0050,2026-11-04 10:05:00,TRF-OJF-2026-0203,assets:processor_clearing:paystack,80000.00,,Reversal: transfer TRF-OJF-2026-0203 failed,payout_TRF-OJF-2026-0203:reversal
+JRN-0050,2026-11-04 10:05:00,TRF-OJF-2026-0203,liabilities:supplier_payables,,80000.00,Reversal: transfer TRF-OJF-2026-0203 failed,payout_TRF-OJF-2026-0203:reversal
+JRN-0045,2026-11-04 11:15:00,TRF-OJF-2026-0202,liabilities:supplier_payables,125000.00,,Payout to Lekki Packaging Co (fictional),payout_TRF-OJF-2026-0202
+JRN-0045,2026-11-04 11:15:00,TRF-OJF-2026-0202,assets:processor_clearing:paystack,,125000.00,Payout to Lekki Packaging Co (fictional),payout_TRF-OJF-2026-0202
+JRN-0016,2026-11-04 13:11:30,ojf_m7b2bz3bd2,assets:processor_clearing:paystack,15000.00,,Order ORD-10435 paid by tunde.36@example.com,evt_charge_ojf_m7b2bz3bd2
+JRN-0016,2026-11-04 13:11:30,ojf_m7b2bz3bd2,revenue:sales,,15000.00,Order ORD-10435 paid by tunde.36@example.com,evt_charge_ojf_m7b2bz3bd2
+JRN-0017,2026-11-04 15:21:30,ojf_9xbpfg6y4q,assets:processor_clearing:paystack,248350.00,,Order ORD-10419 paid by obinna.20@example.com,evt_charge_ojf_9xbpfg6y4q
+JRN-0017,2026-11-04 15:21:30,ojf_9xbpfg6y4q,revenue:sales,,248350.00,Order ORD-10419 paid by obinna.20@example.com,evt_charge_ojf_9xbpfg6y4q
+JRN-0018,2026-11-04 15:41:30,ORD-10417,assets:processor_clearing:paystack,37050.00,,Order ORD-10417 paid by tunde.18@example.com,evt_charge_ojf_ktefzmwezy
+JRN-0018,2026-11-04 15:41:30,ORD-10417,revenue:sales,,37050.00,Order ORD-10417 paid by tunde.18@example.com,evt_charge_ojf_ktefzmwezy
+JRN-0019,2026-11-04 16:31:30,ojf_3issgziwi6,assets:processor_clearing:paystack,45000.00,,Order ORD-10438 paid by ngozi.39@example.com,evt_charge_ojf_3issgziwi6
+JRN-0019,2026-11-04 16:31:30,ojf_3issgziwi6,revenue:sales,,45000.00,Order ORD-10438 paid by ngozi.39@example.com,evt_charge_ojf_3issgziwi6
+JRN-0020,2026-11-04 19:21:30,ojf_v99rnfqqky,assets:processor_clearing:paystack,121900.00,,Order ORD-10418 paid by musa.19@example.com,evt_charge_ojf_v99rnfqqky
+JRN-0020,2026-11-04 19:21:30,ojf_v99rnfqqky,revenue:sales,,121900.00,Order ORD-10418 paid by musa.19@example.com,evt_charge_ojf_v99rnfqqky
+JRN-0021,2026-11-04 19:53:30,ojf_56yq47fqt4,assets:processor_clearing:paystack,106500.00,,Order ORD-10415 paid by ibrahim.16@example.com,evt_charge_ojf_56yq47fqt4
+JRN-0021,2026-11-04 19:53:30,ojf_56yq47fqt4,revenue:sales,,106500.00,Order ORD-10415 paid by ibrahim.16@example.com,evt_charge_ojf_56yq47fqt4
+JRN-0022,2026-11-04 20:26:30,ojf_e5yqhvb8n4,assets:processor_clearing:paystack,225400.00,,Order ORD-10420 paid by bayo.21@example.com,evt_charge_ojf_e5yqhvb8n4
+JRN-0022,2026-11-04 20:26:30,ojf_e5yqhvb8n4,revenue:sales,,225400.00,Order ORD-10420 paid by bayo.21@example.com,evt_charge_ojf_e5yqhvb8n4
+JRN-0023,2026-11-04 21:17:30,ojf_qp3dttqnda,assets:processor_clearing:paystack,209000.00,,Order ORD-10414 paid by adaeze.15@example.com,evt_charge_ojf_qp3dttqnda
+JRN-0023,2026-11-04 21:17:30,ojf_qp3dttqnda,revenue:sales,,209000.00,Order ORD-10414 paid by adaeze.15@example.com,evt_charge_ojf_qp3dttqnda
+JRN-0024,2026-11-05 08:18:30,ojf_bem9dmiwze,assets:processor_clearing:paystack,32100.00,,Order ORD-10421 paid by obinna.22@example.com,evt_charge_ojf_bem9dmiwze
+JRN-0024,2026-11-05 08:18:30,ojf_bem9dmiwze,revenue:sales,,32100.00,Order ORD-10421 paid by obinna.22@example.com,evt_charge_ojf_bem9dmiwze
+JRN-0047,2026-11-05 09:00:00,TRF-OJF-2026-0204,liabilities:supplier_payables,220000.00,,Payout to Abeokuta Grains (fictional),payout_TRF-OJF-2026-0204
+JRN-0047,2026-11-05 09:00:00,TRF-OJF-2026-0204,assets:processor_clearing:paystack,,220000.00,Payout to Abeokuta Grains (fictional),payout_TRF-OJF-2026-0204
+JRN-0025,2026-11-05 09:42:30,ojf_f55j8j34te,assets:processor_clearing:paystack,2000.00,,Order ORD-10437 paid by chiamaka.38@example.com,evt_charge_ojf_f55j8j34te
+JRN-0025,2026-11-05 09:42:30,ojf_f55j8j34te,revenue:sales,,2000.00,Order ORD-10437 paid by chiamaka.38@example.com,evt_charge_ojf_f55j8j34te
+JRN-0042,2026-11-05 12:00:00,INV-2026-0115,assets:bank:gtb,120000.00,,Invoice INV-2026-0115 paid by bank transfer,inv_INV-2026-0115
+JRN-0042,2026-11-05 12:00:00,INV-2026-0115,revenue:sales,,120000.00,Invoice INV-2026-0115 paid by bank transfer,inv_INV-2026-0115
+JRN-0048,2026-11-05 12:00:00,TRF-OJF-2026-0205,liabilities:supplier_payables,67500.00,,Payout to Surulere Gas (fictional),payout_TRF-OJF-2026-0205
+JRN-0048,2026-11-05 12:00:00,TRF-OJF-2026-0205,assets:processor_clearing:paystack,,67500.00,Payout to Surulere Gas (fictional),payout_TRF-OJF-2026-0205
+JRN-0026,2026-11-05 13:36:30,ojf_nvb5tnt3f4,assets:processor_clearing:paystack,99050.00,,Order ORD-10427 paid by segun.28@example.com,evt_charge_ojf_nvb5tnt3f4
+JRN-0026,2026-11-05 13:36:30,ojf_nvb5tnt3f4,revenue:sales,,99050.00,Order ORD-10427 paid by segun.28@example.com,evt_charge_ojf_nvb5tnt3f4
+JRN-0027,2026-11-05 13:50:30,ojf_335gawcigi,assets:processor_clearing:paystack,100200.00,,Order ORD-10424 paid by temi.25@example.com,evt_charge_ojf_335gawcigi
+JRN-0027,2026-11-05 13:50:30,ojf_335gawcigi,revenue:sales,,100200.00,Order ORD-10424 paid by temi.25@example.com,evt_charge_ojf_335gawcigi
+JRN-0028,2026-11-05 13:55:30,ojf_v2yewedi23,assets:processor_clearing:paystack,19800.00,,Order ORD-10422 paid by obinna.23@example.com,evt_charge_ojf_v2yewedi23
+JRN-0028,2026-11-05 13:55:30,ojf_v2yewedi23,revenue:sales,,19800.00,Order ORD-10422 paid by obinna.23@example.com,evt_charge_ojf_v2yewedi23
+JRN-0029,2026-11-05 13:59:02,ojf_v2yewedi23,assets:processor_clearing:paystack,19800.00,,Order ORD-10422 paid by obinna.23@example.com,evt_charge_ojf_v2yewedi23
+JRN-0029,2026-11-05 13:59:02,ojf_v2yewedi23,revenue:sales,,19800.00,Order ORD-10422 paid by obinna.23@example.com,evt_charge_ojf_v2yewedi23
+JRN-0030,2026-11-05 13:59:30,ojf_pcwku7z4wk,assets:processor_clearing:paystack,236150.00,,Order ORD-10425 paid by obinna.26@example.com,evt_charge_ojf_pcwku7z4wk
+JRN-0030,2026-11-05 13:59:30,ojf_pcwku7z4wk,revenue:sales,,236150.00,Order ORD-10425 paid by obinna.26@example.com,evt_charge_ojf_pcwku7z4wk
+JRN-0040,2026-11-05 14:20:00,ojf_auq5kgueji,assets:processor_clearing:paystack,27500.00,,Order ORD-10999 marked paid manually by support,manual_ORD-10999
+JRN-0040,2026-11-05 14:20:00,ojf_auq5kgueji,revenue:sales,,27500.00,Order ORD-10999 marked paid manually by support,manual_ORD-10999
+JRN-0031,2026-11-05 18:42:30,ojf_gbs3xwv544,assets:processor_clearing:paystack,34150.00,,Order ORD-10426 paid by chiamaka.27@example.com,evt_charge_ojf_gbs3xwv544
+JRN-0031,2026-11-05 18:42:30,ojf_gbs3xwv544,revenue:sales,,34150.00,Order ORD-10426 paid by chiamaka.27@example.com,evt_charge_ojf_gbs3xwv544
+JRN-0032,2026-11-05 20:42:30,ojf_yage3gx9sd,assets:processor_clearing:paystack,131350.00,,Order ORD-10423 paid by kemi.24@example.com,evt_charge_ojf_yage3gx9sd
+JRN-0032,2026-11-05 20:42:30,ojf_yage3gx9sd,revenue:sales,,131350.00,Order ORD-10423 paid by kemi.24@example.com,evt_charge_ojf_yage3gx9sd
+JRN-0033,2026-11-06 08:13:30,ojf_d5vg6vpeax,assets:processor_clearing:paystack,112800.00,,Order ORD-10431 paid by ngozi.32@example.com,evt_charge_ojf_d5vg6vpeax
+JRN-0033,2026-11-06 08:13:30,ojf_d5vg6vpeax,revenue:sales,,112800.00,Order ORD-10431 paid by ngozi.32@example.com,evt_charge_ojf_d5vg6vpeax
+JRN-0034,2026-11-06 08:32:30,ojf_d52j6zma26,assets:processor_clearing:paystack,95500.00,,Order ORD-10433 paid by temi.34@example.com,evt_charge_ojf_d52j6zma26
+JRN-0034,2026-11-06 08:32:30,ojf_d52j6zma26,revenue:sales,,95500.00,Order ORD-10433 paid by temi.34@example.com,evt_charge_ojf_d52j6zma26
+JRN-0049,2026-11-06 10:00:00,TRF-OJF-2026-0206,liabilities:supplier_payables,43000.00,,Payout to Ojota Market Stall 14 (fictional),payout_TRF-OJF-2026-0206
+JRN-0049,2026-11-06 10:00:00,TRF-OJF-2026-0206,assets:processor_clearing:paystack,,43000.00,Payout to Ojota Market Stall 14 (fictional),payout_TRF-OJF-2026-0206
+JRN-0043,2026-11-06 11:00:00,INV-2026-0117,assets:bank:gtb,310000.00,,Invoice INV-2026-0117 marked paid (bank transfer),inv_INV-2026-0117
+JRN-0043,2026-11-06 11:00:00,INV-2026-0117,revenue:sales,,310000.00,Invoice INV-2026-0117 marked paid (bank transfer),inv_INV-2026-0117
+JRN-0035,2026-11-06 14:06:30,ojf_7ri5jewtjt,assets:processor_clearing:paystack,159600.00,,Order ORD-10434 paid by bayo.35@example.com,evt_charge_ojf_7ri5jewtjt
+JRN-0035,2026-11-06 14:06:30,ojf_7ri5jewtjt,revenue:sales,,159600.00,Order ORD-10434 paid by bayo.35@example.com,evt_charge_ojf_7ri5jewtjt
+JRN-0036,2026-11-06 14:27:30,ojf_gvzmue5nxm,assets:processor_clearing:paystack,125950.00,,Order ORD-10432 paid by obinna.33@example.com,evt_charge_ojf_gvzmue5nxm
+JRN-0036,2026-11-06 14:27:30,ojf_gvzmue5nxm,revenue:sales,,125950.00,Order ORD-10432 paid by obinna.33@example.com,evt_charge_ojf_gvzmue5nxm
+JRN-0037,2026-11-06 15:51:30,ojf_ej4f44pm2f,assets:processor_clearing:paystack,83100.00,,Order ORD-10430 paid by temi.31@example.com,evt_charge_ojf_ej4f44pm2f
+JRN-0037,2026-11-06 15:51:30,ojf_ej4f44pm2f,revenue:sales,,83100.00,Order ORD-10430 paid by temi.31@example.com,evt_charge_ojf_ej4f44pm2f
+JRN-0038,2026-11-06 16:44:30,ojf_7cpkamh8jf,assets:processor_clearing:paystack,23150.00,,Order ORD-10429 paid by ngozi.30@example.com,evt_charge_ojf_7cpkamh8jf
+JRN-0038,2026-11-06 16:44:30,ojf_7cpkamh8jf,revenue:sales,,23150.00,Order ORD-10429 paid by ngozi.30@example.com,evt_charge_ojf_7cpkamh8jf
+JRN-0039,2026-11-06 20:19:30,ojf_3nhrwsvidv,assets:processor_clearing:paystack,197050.00,,Order ORD-10428 paid by temi.29@example.com,evt_charge_ojf_3nhrwsvidv
+JRN-0039,2026-11-06 20:19:30,ojf_3nhrwsvidv,revenue:sales,,197050.00,Order ORD-10428 paid by temi.29@example.com,evt_charge_ojf_3nhrwsvidv

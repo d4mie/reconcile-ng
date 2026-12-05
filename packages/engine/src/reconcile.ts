@@ -1,0 +1,622 @@
+/**
+ * The reconciliation pipeline. Pure: the same inputs and `asOf` always
+ * produce the same report. No I/O, no clock, no framework.
+ *
+ *   1. Duplicates inside each source (processor refs, ledger credits)
+ *   2. Processor collections <-> ledger collections   (per transaction)
+ *   3. Processor fees vs the configured fee schedule
+ *   4. Processor settlement batches <-> bank credits  (per payout batch)
+ *   5. Remaining bank credits <-> ledger bank receipts
+ *   6. Processor transfers vs ledger payouts and age windows
+ *   7. Summary
+ */
+import { HOUR_MS, type EpochMs } from './dates';
+import { computeFee, DEFAULT_FEE_SCHEDULE, findFeeRule, type FeeSchedule } from './fees';
+import { classifyJournals, DEFAULT_ACCOUNTS, type AccountMap, type JournalIntent } from './ledger';
+import { DEFAULT_MATCHING, matchRecords, type Matchable, type MatchingOptions } from './match';
+import { formatNaira, type Kobo } from './money';
+import { normalizeReference, narrationContainsReference } from './text';
+import { summarize, type ReportSummary } from './summary';
+import type {
+  BankLine,
+  ExceptionType,
+  MatchResult,
+  ProcessorTransaction,
+  ProcessorTransfer,
+  ProcessorRecord,
+  RecordRef,
+  ReconException,
+  Severity,
+} from './types';
+import type { Journal } from './ledger';
+import { EXCEPTION_TYPES } from './types';
+
+export const ENGINE_VERSION = '0.1.0';
+
+export interface SettlementOptions {
+  /** Bank credit may land this many days before the processor's settlement date... */
+  daysBefore: number;
+  /** ...or up to this many days after. Batches younger than this are "not yet due". */
+  daysAfter: number;
+}
+
+export interface TransferOptions {
+  /** Pending/failed transfers older than this need review. Default 24h. */
+  reviewAfterHours: number;
+  /** ...and older than this are escalated. Default 48h. */
+  escalateAfterHours: number;
+}
+
+export interface ReconcileOptions {
+  /** The "now" used for ageing. Required so reports are reproducible. */
+  asOf: EpochMs;
+  feeSchedule?: FeeSchedule;
+  accounts?: AccountMap;
+  matching?: Partial<MatchingOptions>;
+  settlement?: Partial<SettlementOptions>;
+  transfers?: Partial<TransferOptions>;
+}
+
+export interface ResolvedConfig {
+  asOf: EpochMs;
+  feeSchedule: FeeSchedule;
+  accounts: AccountMap;
+  matching: MatchingOptions;
+  settlement: SettlementOptions;
+  transfers: TransferOptions;
+}
+
+export interface ReconcileInput {
+  processor: readonly ProcessorRecord[];
+  bank: readonly BankLine[];
+  journals: readonly Journal[];
+}
+
+export interface ReconcileReport {
+  engineVersion: string;
+  asOf: EpochMs;
+  config: ResolvedConfig;
+  inputs: { processorTransactions: number; processorTransfers: number; bankLines: number; journals: number };
+  summary: ReportSummary;
+  matches: MatchResult[];
+  exceptions: ReconException[];
+  warnings: string[];
+}
+
+export function resolveConfig(opts: ReconcileOptions): ResolvedConfig {
+  const transfers = { reviewAfterHours: 24, escalateAfterHours: 48, ...opts.transfers };
+  if (transfers.escalateAfterHours < transfers.reviewAfterHours) {
+    throw new Error('transfers.escalateAfterHours must be >= reviewAfterHours');
+  }
+  return {
+    asOf: opts.asOf,
+    feeSchedule: opts.feeSchedule ?? DEFAULT_FEE_SCHEDULE,
+    accounts: opts.accounts ?? DEFAULT_ACCOUNTS,
+    matching: { ...DEFAULT_MATCHING, ...opts.matching },
+    settlement: { daysBefore: 1, daysAfter: 2, ...opts.settlement },
+    transfers,
+  };
+}
+
+const ref = {
+  txn: (t: ProcessorTransaction | ProcessorTransfer): RecordRef => ({ source: 'processor', id: t.id, reference: t.reference, line: t.line }),
+  bank: (b: BankLine): RecordRef => ({ source: 'bank', id: b.id, reference: b.reference, line: b.line }),
+  journal: (j: Journal): RecordRef => ({ source: 'ledger', id: j.id, reference: j.reference, line: j.line }),
+};
+
+interface Draft {
+  type: ExceptionType;
+  subtype: string | null;
+  severity: Severity;
+  reference: string | null;
+  date: EpochMs | null;
+  amount: Kobo;
+  expected?: Kobo | null;
+  actual?: Kobo | null;
+  variance: Kobo;
+  message: string;
+  records: RecordRef[];
+}
+
+export function reconcile(input: ReconcileInput, options: ReconcileOptions): ReconcileReport {
+  const config = resolveConfig(options);
+  const exceptions: ReconException[] = [];
+  const matches: MatchResult[] = [];
+  const warnings: string[] = [];
+
+  const raise = (d: Draft) => {
+    const id = [d.type, d.subtype ?? '-', ...d.records.map((r) => `${r.source}:${r.id}`)].join('|');
+    exceptions.push({ ...d, id, expected: d.expected ?? null, actual: d.actual ?? null });
+  };
+
+  const txns = input.processor.filter((p): p is ProcessorTransaction => p.kind === 'collection');
+  const transfers = input.processor.filter((p): p is ProcessorTransfer => p.kind === 'transfer');
+  const successful = txns.filter((t) => t.status === 'success');
+  const intents = classifyJournals(input.journals, config.accounts);
+
+  // 1a. Duplicate processor records: same reference reported twice as successful.
+  const uniqueTxns = dedupe(successful, (t) => normalizeReference(t.reference), (first, dup) =>
+    raise({
+      type: 'duplicate',
+      subtype: 'duplicate_processor_record',
+      severity: 'medium',
+      reference: dup.reference,
+      date: dup.paidAt,
+      amount: dup.amount,
+      variance: 0,
+      message: `Processor export lists reference ${dup.reference} twice (lines ${first.line} and ${dup.line}). Only the first is used for matching.`,
+      records: [ref.txn(first), ref.txn(dup)],
+    }),
+  );
+
+  // 1b. Double ledger credit: two collection journals for one payment reference.
+  const collections = intents.filter((i): i is Extract<JournalIntent, { kind: 'collection' }> => i.kind === 'collection');
+  const uniqueCollections = dedupe(collections, (c) => normalizeReference(c.journal.reference) || c.journal.id, (first, dup) => {
+    const sameKey = first.journal.idempotencyKey && first.journal.idempotencyKey === dup.journal.idempotencyKey;
+    raise({
+      type: 'duplicate',
+      subtype: 'double_ledger_credit',
+      severity: 'high',
+      reference: dup.journal.reference,
+      date: dup.journal.postedAt,
+      amount: dup.amount,
+      expected: first.amount,
+      actual: first.amount + dup.amount,
+      variance: -dup.amount,
+      message:
+        `Ledger credits payment ${dup.journal.reference} twice (journals ${first.journal.id} and ${dup.journal.id})` +
+        (sameKey ? `, both with idempotency key ${dup.journal.idempotencyKey}. The consumer did not enforce idempotency.` : '.') +
+        ` Books overstate receipts by ${formatNaira(dup.amount)}.`,
+      records: [ref.journal(first.journal), ref.journal(dup.journal)],
+    });
+  });
+
+  // 2. Processor collections <-> ledger collections.
+  const pl = matchRecords(
+    uniqueTxns.map((t) => ({ ...asMatchable(t.id, t.reference, t.amount, t.paidAt, [t.customer, t.description].join(' '), t.line), t })),
+    uniqueCollections.map((c) => ({ ...asMatchable(c.journal.id, c.journal.reference, c.amount, c.journal.postedAt, c.journal.description, c.journal.line), c })),
+    config.matching,
+  );
+  // Exact-reference pairs are matched even when amounts differ; fuzzy pairs already agree on amount.
+  for (const p of pl.pairs) {
+    const t = p.left.t;
+    const j = p.right.c.journal;
+    matches.push({
+      id: `processor_ledger|${t.id}|${j.id}`,
+      kind: 'processor_ledger',
+      method: p.method,
+      score: p.score,
+      reference: t.reference,
+      amount: t.amount,
+      records: [ref.txn(t), ref.journal(j)],
+    });
+    if (t.amount !== p.right.c.amount) {
+      raise({
+        type: 'amount_mismatch',
+        subtype: 'processor_vs_ledger',
+        severity: 'medium',
+        reference: t.reference,
+        date: t.paidAt,
+        amount: Math.abs(t.amount - p.right.c.amount),
+        expected: p.right.c.amount,
+        actual: t.amount,
+        variance: t.amount - p.right.c.amount,
+        message: `Processor charged ${formatNaira(t.amount)} for ${t.reference} but the ledger booked ${formatNaira(p.right.c.amount)}.`,
+        records: [ref.txn(t), ref.journal(j)],
+      });
+    }
+  }
+  for (const { t } of pl.unmatchedLeft) {
+    raise({
+      type: 'missing_in_ledger',
+      subtype: 'processor_payment_not_booked',
+      severity: 'medium',
+      reference: t.reference,
+      date: t.paidAt,
+      amount: t.amount,
+      expected: 0,
+      actual: t.amount,
+      variance: t.amount,
+      message: `Successful ${t.provider} payment ${t.reference} (${formatNaira(t.amount)}) has no ledger entry.`,
+      records: [ref.txn(t)],
+    });
+  }
+  const txnByRef = new Map(txns.map((t) => [normalizeReference(t.reference), t]));
+  for (const { c } of pl.unmatchedRight) {
+    const other = txnByRef.get(normalizeReference(c.journal.reference));
+    const status = other && other.status !== 'success' ? other.status : null;
+    raise({
+      type: 'missing_in_processor',
+      subtype: status ? `processor_status_${status}` : 'ledger_credit_without_payment',
+      severity: 'high',
+      reference: c.journal.reference,
+      date: c.journal.postedAt,
+      amount: c.amount,
+      expected: c.amount,
+      actual: 0,
+      variance: -c.amount,
+      message: status
+        ? `Ledger booked ${c.journal.reference} as paid (${formatNaira(c.amount)}) but the processor reports it as ${status}.`
+        : `Ledger booked ${c.journal.reference} as paid (${formatNaira(c.amount)}) but the processor has no successful payment for it.`,
+      records: status && other ? [ref.journal(c.journal), ref.txn(other)] : [ref.journal(c.journal)],
+    });
+  }
+
+  // 3. Fees.
+  const missingRules = new Map<string, number>();
+  for (const t of uniqueTxns) {
+    if (t.fee === null) continue;
+    const rule = findFeeRule(config.feeSchedule, t);
+    if (!rule) {
+      const key = `${t.provider}/${t.channel}/${t.scope}`;
+      missingRules.set(key, (missingRules.get(key) ?? 0) + 1);
+      continue;
+    }
+    const expectedFee = computeFee(rule, t.amount);
+    if (Math.abs(t.fee - expectedFee) > config.feeSchedule.tolerance) {
+      raise({
+        type: 'fee_mismatch',
+        subtype: t.fee > expectedFee ? 'overcharged' : 'undercharged',
+        severity: 'low',
+        reference: t.reference,
+        date: t.paidAt,
+        amount: Math.abs(t.fee - expectedFee),
+        expected: expectedFee,
+        actual: t.fee,
+        variance: expectedFee - t.fee,
+        message: `Fee on ${t.reference} (${formatNaira(t.amount)}) was ${formatNaira(t.fee)}; rule ${rule.id} expects ${formatNaira(expectedFee)}.`,
+        records: [ref.txn(t)],
+      });
+    }
+  }
+  for (const [key, n] of missingRules) warnings.push(`No fee rule for ${key}; ${n} transaction(s) not fee-checked. Add a rule to the fee schedule.`);
+
+  // 4. Settlement batches <-> bank credits.
+  const credits = input.bank.filter((b) => b.credit > 0);
+  const usedBank = new Set<string>();
+  const batches = buildBatches(uniqueTxns);
+  const unbatched = uniqueTxns.filter((t) => !t.settlementId).length;
+  if (unbatched) warnings.push(`${unbatched} successful transaction(s) have no settlement id and were not checked against the bank.`);
+
+  for (const batch of batches) {
+    let linked = credits.filter((b) => !usedBank.has(b.id) && (narrationContainsReference(b.narration, batch.id) || normalizeReference(b.reference) === normalizeReference(batch.id)));
+    let method: 'settlement_reference' | 'settlement_amount' = 'settlement_reference';
+    if (linked.length === 0) {
+      const lo = batch.date - config.settlement.daysBefore * 24 * HOUR_MS;
+      const hi = batch.date + (config.settlement.daysAfter + 1) * 24 * HOUR_MS;
+      const byAmount = credits
+        .filter((b) => !usedBank.has(b.id) && b.credit === batch.net && b.date >= lo && b.date < hi)
+        .sort((a, b) => Number(!mentions(b, batch.provider)) - Number(!mentions(a, batch.provider)) || Math.abs(a.date - batch.date) - Math.abs(b.date - batch.date) || a.line - b.line);
+      if (byAmount[0]) linked = [byAmount[0]];
+      method = 'settlement_amount';
+    }
+    linked.sort((a, b) => a.date - b.date || a.line - b.line);
+    linked.forEach((b) => usedBank.add(b.id));
+    const records = [...linked.map(ref.bank), ...batch.txns.map(ref.txn)];
+
+    if (linked.length === 0) {
+      const due = batch.date + config.settlement.daysAfter * 24 * HOUR_MS;
+      if (due > config.asOf) {
+        warnings.push(`Settlement ${batch.id} (${formatNaira(batch.net)}) is not yet due in the bank.`);
+        continue;
+      }
+      raise({
+        type: 'missing_in_bank',
+        subtype: 'settlement_not_received',
+        severity: 'high',
+        reference: batch.id,
+        date: batch.date,
+        amount: batch.net,
+        expected: batch.net,
+        actual: 0,
+        variance: -batch.net,
+        message: `${capitalise(batch.provider)} settlement ${batch.id} (${batch.txns.length} payments, net ${formatNaira(batch.net)}) never reached the bank.`,
+        records: batch.txns.map(ref.txn),
+      });
+      continue;
+    }
+
+    const total = linked.reduce((s, b) => s + b.credit, 0);
+    const first = linked[0]!;
+    if (linked.length > 1 && total === batch.net) {
+      matches.push({ id: `settlement_bank|${batch.id}`, kind: 'settlement_bank', method, score: 1, reference: batch.id, amount: batch.net, records });
+      continue;
+    }
+    // One credit is the settlement; any further credit quoting the same batch is a double settlement.
+    matches.push({ id: `settlement_bank|${batch.id}`, kind: 'settlement_bank', method, score: 1, reference: batch.id, amount: first.credit, records: [ref.bank(first), ...batch.txns.map(ref.txn)] });
+    if (first.credit < batch.net) {
+      raise({
+        type: 'partial_settlement',
+        subtype: null,
+        severity: 'high',
+        reference: batch.id,
+        date: first.date,
+        amount: batch.net - first.credit,
+        expected: batch.net,
+        actual: first.credit,
+        variance: first.credit - batch.net,
+        message: `Settlement ${batch.id} should pay ${formatNaira(batch.net)} but the bank received ${formatNaira(first.credit)}. Short by ${formatNaira(batch.net - first.credit)}.`,
+        records: [ref.bank(first), ...batch.txns.map(ref.txn)],
+      });
+    } else if (first.credit > batch.net) {
+      raise({
+        type: 'amount_mismatch',
+        subtype: 'settlement_over',
+        severity: 'medium',
+        reference: batch.id,
+        date: first.date,
+        amount: first.credit - batch.net,
+        expected: batch.net,
+        actual: first.credit,
+        variance: first.credit - batch.net,
+        message: `Bank received ${formatNaira(first.credit)} for settlement ${batch.id}, ${formatNaira(first.credit - batch.net)} more than the processor reports.`,
+        records: [ref.bank(first), ...batch.txns.map(ref.txn)],
+      });
+    }
+    for (const dup of linked.slice(1)) {
+      raise({
+        type: 'duplicate',
+        subtype: 'double_settlement',
+        severity: 'high',
+        reference: batch.id,
+        date: dup.date,
+        amount: dup.credit,
+        expected: 0,
+        actual: dup.credit,
+        variance: dup.credit,
+        message: `Settlement ${batch.id} was credited again on bank line ${dup.line} (${formatNaira(dup.credit)}). The processor is likely to recover the extra credit; do not treat it as revenue.`,
+        records: [ref.bank(first), ref.bank(dup)],
+      });
+    }
+  }
+
+  // 5. Remaining bank credits <-> ledger receipts straight into the bank.
+  const receipts = intents.filter((i): i is Extract<JournalIntent, { kind: 'bank_receipt' }> => i.kind === 'bank_receipt');
+  const bl = matchRecords(
+    credits.filter((b) => !usedBank.has(b.id)).map((b) => ({ ...asMatchable(b.id, b.reference ?? '', b.credit, b.date, b.narration, b.line), b })),
+    receipts.map((r) => ({ ...asMatchable(r.journal.id, r.journal.reference, r.amount, r.journal.postedAt, r.journal.description, r.journal.line), r })),
+    config.matching,
+  );
+  for (const p of bl.pairs) {
+    matches.push({ id: `bank_ledger|${p.left.b.id}|${p.right.r.journal.id}`, kind: 'bank_ledger', method: p.method, score: p.score, reference: p.right.r.journal.reference, amount: p.left.b.credit, records: [ref.bank(p.left.b), ref.journal(p.right.r.journal)] });
+    if (p.left.b.credit !== p.right.r.amount) {
+      raise({
+        type: 'amount_mismatch',
+        subtype: 'bank_vs_ledger',
+        severity: 'medium',
+        reference: p.right.r.journal.reference,
+        date: p.left.b.date,
+        amount: Math.abs(p.left.b.credit - p.right.r.amount),
+        expected: p.right.r.amount,
+        actual: p.left.b.credit,
+        variance: p.left.b.credit - p.right.r.amount,
+        message: `Bank received ${formatNaira(p.left.b.credit)} for ${p.right.r.journal.reference} but the ledger booked ${formatNaira(p.right.r.amount)}.`,
+        records: [ref.bank(p.left.b), ref.journal(p.right.r.journal)],
+      });
+    }
+  }
+  for (const { b } of bl.unmatchedLeft) {
+    raise({
+      type: 'missing_in_ledger',
+      subtype: 'bank_credit_not_booked',
+      severity: 'medium',
+      reference: b.reference,
+      date: b.date,
+      amount: b.credit,
+      expected: 0,
+      actual: b.credit,
+      variance: b.credit,
+      message: `Bank credit of ${formatNaira(b.credit)} ("${b.narration}") matches no settlement and no ledger entry.`,
+      records: [ref.bank(b)],
+    });
+  }
+  for (const { r } of bl.unmatchedRight) {
+    raise({
+      type: 'missing_in_bank',
+      subtype: 'ledger_receipt_not_in_bank',
+      severity: 'high',
+      reference: r.journal.reference,
+      date: r.journal.postedAt,
+      amount: r.amount,
+      expected: r.amount,
+      actual: 0,
+      variance: -r.amount,
+      message: `Ledger records ${formatNaira(r.amount)} received into ${r.account} for ${r.journal.reference}, but the bank statement has no matching credit.`,
+      records: [ref.journal(r.journal)],
+    });
+  }
+  const debits = input.bank.filter((b) => b.debit > 0).length;
+  if (debits) warnings.push(`${debits} bank debit line(s) were not reconciled; this version reconciles inflows and processor transfers.`);
+
+  // 6. Transfers.
+  reconcileTransfers(transfers, intents, config, matches, raise);
+
+  const ordered = sortExceptions(exceptions);
+  return {
+    engineVersion: ENGINE_VERSION,
+    asOf: config.asOf,
+    config,
+    inputs: { processorTransactions: txns.length, processorTransfers: transfers.length, bankLines: input.bank.length, journals: input.journals.length },
+    summary: summarize(ordered, matches, { txns: uniqueTxns, bank: input.bank, collections: uniqueCollections.map((c) => c.amount) }),
+    matches,
+    exceptions: ordered,
+    warnings,
+  };
+}
+
+function reconcileTransfers(
+  transfers: readonly ProcessorTransfer[],
+  intents: readonly JournalIntent[],
+  config: ResolvedConfig,
+  matches: MatchResult[],
+  raise: (d: Draft) => void,
+) {
+  const payouts = intents.filter((i): i is Extract<JournalIntent, { kind: 'payout' }> => i.kind === 'payout');
+  const payoutByRef = new Map(payouts.map((p) => [normalizeReference(p.journal.reference), p]));
+  const seen = new Set<string>();
+  const { reviewAfterHours: review, escalateAfterHours: escalate } = config.transfers;
+
+  for (const t of transfers) {
+    const key = normalizeReference(t.reference);
+    const payout = payoutByRef.get(key);
+    if (payout) seen.add(payout.journal.id);
+    const ageHours = Math.floor((config.asOf - t.createdAt) / HOUR_MS);
+    const records = payout ? [ref.txn(t), ref.journal(payout.journal)] : [ref.txn(t)];
+
+    if (t.status === 'pending' && ageHours >= review) {
+      const escalated = ageHours >= escalate;
+      raise({
+        type: 'stuck_transfer',
+        subtype: escalated ? `pending_over_${escalate}h` : `pending_over_${review}h`,
+        severity: escalated ? 'high' : 'medium',
+        reference: t.reference,
+        date: t.createdAt,
+        amount: t.amount,
+        variance: 0,
+        message:
+          `Transfer ${t.reference} (${formatNaira(t.amount)}) has been pending for ${ageHours}h, past the ${escalated ? escalate : review}h ` +
+          `${escalated ? 'escalation' : 'review'} window. Confirm final status with the processor before retrying, so the recipient is not paid twice.`,
+        records,
+      });
+      continue;
+    }
+
+    if (t.status === 'failed' || t.status === 'reversed') {
+      if (payout && !payout.reversed && ageHours >= review) {
+        const escalated = ageHours >= escalate;
+        raise({
+          type: 'stuck_transfer',
+          subtype: 'failed_not_reversed_in_ledger',
+          severity: escalated ? 'high' : 'medium',
+          reference: t.reference,
+          date: t.createdAt,
+          amount: t.amount,
+          expected: t.amount,
+          actual: 0,
+          variance: t.amount,
+          message:
+            `Transfer ${t.reference} ${t.status} ${ageHours}h ago but the ledger debit ${payout.journal.id} was never reversed. ` +
+            `The customer may be owed ${formatNaira(t.amount)}; reversal windows are configurable (currently ${review}h/${escalate}h).`,
+          records,
+        });
+      } else if (payout) {
+        matches.push({ id: `transfer|${t.id}`, kind: 'processor_ledger', method: 'reference', score: 1, reference: t.reference, amount: t.amount, records });
+      }
+      continue;
+    }
+
+    if (t.status === 'success') {
+      if (!payout) {
+        raise({
+          type: 'missing_in_ledger',
+          subtype: 'transfer_not_booked',
+          severity: 'medium',
+          reference: t.reference,
+          date: t.createdAt,
+          amount: t.amount,
+          expected: 0,
+          actual: t.amount,
+          variance: -t.amount,
+          message: `Successful transfer ${t.reference} (${formatNaira(t.amount)}) has no ledger payout entry.`,
+          records,
+        });
+      } else {
+        matches.push({ id: `transfer|${t.id}`, kind: 'processor_ledger', method: 'reference', score: 1, reference: t.reference, amount: t.amount, records });
+        if (payout.amount !== t.amount) {
+          raise({
+            type: 'amount_mismatch',
+            subtype: 'transfer_vs_ledger',
+            severity: 'medium',
+            reference: t.reference,
+            date: t.createdAt,
+            amount: Math.abs(payout.amount - t.amount),
+            expected: payout.amount,
+            actual: t.amount,
+            variance: payout.amount - t.amount,
+            message: `Transfer ${t.reference} sent ${formatNaira(t.amount)} but the ledger paid out ${formatNaira(payout.amount)}.`,
+            records,
+          });
+        }
+      }
+    }
+  }
+
+  for (const p of payouts) {
+    if (seen.has(p.journal.id) || p.reversed) continue;
+    raise({
+      type: 'missing_in_processor',
+      subtype: 'payout_not_sent',
+      severity: 'high',
+      reference: p.journal.reference,
+      date: p.journal.postedAt,
+      amount: p.amount,
+      expected: p.amount,
+      actual: 0,
+      variance: p.amount,
+      message: `Ledger paid out ${formatNaira(p.amount)} for ${p.journal.reference} but the processor has no transfer with that reference.`,
+      records: [ref.journal(p.journal)],
+    });
+  }
+}
+
+interface Batch {
+  id: string;
+  provider: string;
+  date: EpochMs;
+  net: Kobo;
+  txns: ProcessorTransaction[];
+}
+
+function buildBatches(txns: readonly ProcessorTransaction[]): Batch[] {
+  const map = new Map<string, Batch>();
+  for (const t of txns) {
+    if (!t.settlementId) continue;
+    const date = t.settlementDate ?? t.paidAt;
+    const b = map.get(t.settlementId);
+    if (b) {
+      b.net += t.net;
+      b.date = Math.max(b.date, date);
+      b.txns.push(t);
+    } else map.set(t.settlementId, { id: t.settlementId, provider: t.provider, date, net: t.net, txns: [t] });
+  }
+  return [...map.values()].sort((a, b) => a.date - b.date || a.id.localeCompare(b.id));
+}
+
+function mentions(b: BankLine, provider: string): boolean {
+  return b.narration.toUpperCase().includes(provider.toUpperCase());
+}
+
+function asMatchable(id: string, reference: string, amount: Kobo, date: EpochMs, text: string, order: number): Matchable {
+  return { id, reference, amount, date, text, order };
+}
+
+function dedupe<T>(items: readonly T[], key: (t: T) => string, onDuplicate: (first: T, dup: T) => void): T[] {
+  const firsts = new Map<string, T>();
+  const out: T[] = [];
+  for (const item of items) {
+    const k = key(item);
+    const first = k ? firsts.get(k) : undefined;
+    if (first) onDuplicate(first, item);
+    else {
+      if (k) firsts.set(k, item);
+      out.push(item);
+    }
+  }
+  return out;
+}
+
+const SEVERITY_RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
+
+function sortExceptions(list: ReconException[]): ReconException[] {
+  return [...list].sort(
+    (a, b) =>
+      SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] ||
+      EXCEPTION_TYPES.indexOf(a.type) - EXCEPTION_TYPES.indexOf(b.type) ||
+      (a.date ?? 0) - (b.date ?? 0) ||
+      a.id.localeCompare(b.id),
+  );
+}
+
+function capitalise(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

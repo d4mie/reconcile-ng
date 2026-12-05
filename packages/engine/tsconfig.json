@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // No Node or DOM types: the engine must stay runtime-agnostic.
+    "types": [],
+    "lib": ["ES2022"]
+  },
+  "include": ["src"]
+}
