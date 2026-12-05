@@ -1,0 +1,96 @@
+{
+  "synthetic": true,
+  "asOf": "2026-11-07T18:00:00+01:00",
+  "exceptions": [
+    {
+      "type": "amount_mismatch",
+      "subtype": "processor_vs_ledger",
+      "reference": "ojf_m7b2bz3bd2",
+      "note": "Ledger booked NGN 15,000 instead of NGN 15,500"
+    },
+    {
+      "type": "duplicate",
+      "subtype": "double_ledger_credit",
+      "reference": "ojf_v2yewedi23",
+      "note": "Same payment booked twice by a replayed webhook"
+    },
+    {
+      "type": "duplicate",
+      "subtype": "double_settlement",
+      "reference": "STL-PSK-20261104-01",
+      "note": "Same settlement credited twice"
+    },
+    {
+      "type": "fee_mismatch",
+      "subtype": "overcharged",
+      "reference": "ojf_9q3qmve4x8",
+      "note": "NGN 2,800 fee on NGN 180,000; schedule caps at NGN 2,000"
+    },
+    {
+      "type": "fee_mismatch",
+      "subtype": "overcharged",
+      "reference": "ojf_f55j8j34te",
+      "note": "NGN 130 fee on NGN 2,000; NGN 100 flat should be waived"
+    },
+    {
+      "type": "missing_in_bank",
+      "subtype": "ledger_receipt_not_in_bank",
+      "reference": "INV-2026-0117",
+      "note": "Ledger says paid into GTB; no credit on the statement"
+    },
+    {
+      "type": "missing_in_bank",
+      "subtype": "settlement_not_received",
+      "reference": "STL-PSK-20261104-02",
+      "note": "Settlement batch never credited to the bank"
+    },
+    {
+      "type": "missing_in_ledger",
+      "subtype": "bank_credit_not_booked",
+      "reference": "NIP100237",
+      "note": "Customer transfer for INV-2026-0121 received but never booked"
+    },
+    {
+      "type": "missing_in_ledger",
+      "subtype": "processor_payment_not_booked",
+      "reference": "ojf_s2avd3iwhw",
+      "note": "Paystack payment with no ledger journal"
+    },
+    {
+      "type": "missing_in_processor",
+      "subtype": "processor_status_failed",
+      "reference": "ojf_3issgziwi6",
+      "note": "Ledger booked a payment that failed on Paystack"
+    },
+    {
+      "type": "missing_in_processor",
+      "subtype": "ledger_credit_without_payment",
+      "reference": "ojf_auq5kgueji",
+      "note": "Ledger credit with no Paystack payment"
+    },
+    {
+      "type": "partial_settlement",
+      "subtype": null,
+      "reference": "STL-PSK-20261106-01",
+      "note": "Bank received NGN 5,000 less than the batch net"
+    },
+    {
+      "type": "stuck_transfer",
+      "subtype": "pending_over_48h",
+      "reference": "TRF-OJF-2026-0204",
+      "note": "Pending 57h at the as-of time"
+    },
+    {
+      "type": "stuck_transfer",
+      "subtype": "failed_not_reversed_in_ledger",
+      "reference": "TRF-OJF-2026-0205",
+      "note": "Failed 54h ago; ledger debit never reversed"
+    },
+    {
+      "type": "stuck_transfer",
+      "subtype": "pending_over_24h",
+      "reference": "TRF-OJF-2026-0206",
+      "note": "Pending 32h at the as-of time"
+    }
+  ]
+}
