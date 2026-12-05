@@ -1,0 +1,24 @@
+{
+  "name": "reconcile-ng",
+  "version": "0.1.0",
+  "description": "Reconcile Nigerian payment processor exports, bank statements and ledgers from the command line. Files never leave your machine.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "reconcile-ng": "bin/reconcile-ng.js"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@reconcile-ng/engine": "0.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
