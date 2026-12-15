@@ -8,6 +8,7 @@ import { Report, ReportSkeleton } from '../components/Report';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Uploader } from '../components/Uploader';
 import { inspectBank, loadSamples, nowLocalInput, run, SAMPLE_AS_OF, type Inputs } from '../lib/run';
+import { PRIVACY_NOTE } from '../lib/privacy';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
@@ -80,11 +81,9 @@ export default function Home() {
             </span>
           </button>
           <div className="topbar-actions">
-            <span className="status-chip" title="Files are read and reconciled in this browser tab. Nothing is uploaded.">
+            <span className="status-chip" data-testid="privacy-note" title="Files are read and reconciled in this browser tab. Nothing is uploaded.">
               <span className="live-dot" aria-hidden="true" />
-              <span>
-                Local only<span className="hide-sm"> · files never leave this browser</span>
-              </span>
+              <span>{PRIVACY_NOTE}</span>
             </span>
             <a className="icon-btn press" href="https://github.com/d4mie/reconcile-ng" aria-label="Source on GitHub" title="Source on GitHub">
               <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="currentColor">
