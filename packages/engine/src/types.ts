@@ -1,7 +1,7 @@
 import type { Kobo } from './money';
 import type { EpochMs } from './dates';
 
-export type Provider = 'paystack' | 'flutterwave' | 'monnify' | 'generic';
+export type Provider = 'paystack' | 'flutterwave' | 'monnify' | 'squad' | 'opay' | 'moniepoint' | 'generic';
 export type TxnStatus = 'success' | 'failed' | 'pending' | 'reversed' | 'abandoned';
 export type CardScope = 'local' | 'international';
 
@@ -22,6 +22,8 @@ export interface ProcessorTransaction {
   settlementDate: EpochMs | null;
   customer: string | null;
   description: string | null;
+  /** VAT charged on the fee, when the export has its own VAT column. */
+  vat?: Kobo | null;
   line: number;
 }
 
@@ -53,6 +55,11 @@ export interface BankLine {
   credit: Kobo;
   debit: Kobo;
   balance: Kobo | null;
+  /** References pulled out of the narration. */
+  narrationRefs?: string[];
+  /** Name pulled out of the narration, when there is one. */
+  counterparty?: string | null;
+  narrationKind?: 'nip' | 'pos' | 'levy' | 'transfer' | 'other';
   line: number;
 }
 

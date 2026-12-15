@@ -10,6 +10,8 @@ export interface Table {
   rows: string[][];
   /** 0-based index of the header row within the file. */
   headerRowIndex: number;
+  /** Rows under the header that had too few cells to be a record. */
+  omittedShort: number;
 }
 
 /** field name -> accepted header spellings */
@@ -28,7 +30,7 @@ export function normalizeHeader(h: string): string {
 
 export function readTable(text: string, aliases?: FieldAliases<string>): Table {
   const all = parseCsv(text);
-  if (all.length === 0) return { headers: [], rows: [], headerRowIndex: 0 };
+  if (all.length === 0) return { headers: [], rows: [], headerRowIndex: 0, omittedShort: 0 };
 
   let headerRowIndex = 0;
   if (aliases) {
@@ -47,12 +49,11 @@ export function readTable(text: string, aliases?: FieldAliases<string>): Table {
   }
 
   const headers = all[headerRowIndex]!.map((h) => h.trim());
-  const rows = all
-    .slice(headerRowIndex + 1)
-    .filter((r) => r.some((c) => c.trim() !== ''))
-    // Drop footer rows such as "Closing balance" that have far fewer cells.
-    .filter((r) => r.filter((c) => c.trim() !== '').length >= Math.min(2, headers.length));
-  return { headers, rows, headerRowIndex };
+  const body = all.slice(headerRowIndex + 1).filter((r) => r.some((c) => c.trim() !== ''));
+  const minCells = Math.min(2, headers.length);
+  const rows = body.filter((r) => r.filter((c) => c.trim() !== '').length >= minCells);
+  const omittedShort = body.length - rows.length;
+  return { headers, rows, headerRowIndex, omittedShort };
 }
 
 export function autoMap<F extends string>(headers: readonly string[], aliases: FieldAliases<F>): ColumnMapping<F> {

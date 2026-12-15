@@ -7,13 +7,15 @@
  */
 import { parseKobo, parseNaira, type Kobo } from '../money';
 import { parseDate } from '../dates';
+import { describeExpected, importerAliases, matchImporter, PROCESSOR_IMPORTERS } from '../importers/registry';
+import type { LayoutImporter } from '../importers/types';
 import type { CardScope, ProcessorRecord, ProcessorTransaction, ProcessorTransfer, Provider, TxnStatus } from '../types';
 import { autoMap, lineOf, readTable, rowReader, type ColumnMapping, type FieldAliases, type ParseIssue, type Table } from './table';
 
 export type ProcessorField =
   | 'reference' | 'amount' | 'fee' | 'net' | 'status' | 'channel' | 'scope' | 'date'
   | 'settlementId' | 'settlementDate' | 'customer' | 'description' | 'currency'
-  | 'type' | 'recipient' | 'transferCode' | 'updatedAt' | 'reason';
+  | 'type' | 'recipient' | 'transferCode' | 'updatedAt' | 'reason' | 'vat';
 
 export const PROCESSOR_ALIASES: FieldAliases<ProcessorField> = {
   reference: ['reference', 'transaction reference', 'tx_ref', 'txref', 'merchant reference', 'payment reference', 'transfer reference'],
@@ -29,6 +31,7 @@ export const PROCESSOR_ALIASES: FieldAliases<ProcessorField> = {
   customer: ['customer email', 'customer', 'email', 'customer_email', 'customer name'],
   description: ['description', 'narration', 'metadata', 'payment description', 'note'],
   currency: ['currency'],
+  vat: ['value added tax', 'vat', 'vat amount'],
   type: ['type', 'transaction type', 'record type'],
   recipient: ['recipient', 'recipient name', 'beneficiary', 'account name', 'recipient account'],
   transferCode: ['transfer code', 'transfer_code', 'transfer id'],
@@ -44,8 +47,10 @@ const PROVIDER_SIGNATURES: { provider: Provider; headers: string[] }[] = [
 
 export function detectProvider(headers: readonly string[], filename?: string): Provider {
   const f = (filename ?? '').toLowerCase();
-  for (const p of ['paystack', 'flutterwave', 'monnify'] as const) if (f.includes(p)) return p;
-  if (f.includes('moniepoint')) return 'monnify';
+  // moniepoint before any shorter token that could sit inside it. None do today.
+  for (const p of ['moniepoint', 'paystack', 'flutterwave', 'monnify', 'squad', 'opay'] as const) if (f.includes(p)) return p;
+  const fromLayout = matchImporter(headers, PROCESSOR_IMPORTERS);
+  if (fromLayout) return fromLayout.id as Provider;
   const norm = new Set(headers.map((h) => h.toLowerCase().trim()));
   let best: Provider = 'generic';
   let bestScore = 0;
@@ -80,6 +85,8 @@ export interface ProcessorParseOptions {
 
 export interface ProcessorParseResult {
   provider: Provider;
+  /** Set when a registered layout matched the header. Null when the file is only aliases. */
+  importer: LayoutImporter | null;
   records: ProcessorRecord[];
   issues: ParseIssue[];
   mapping: ColumnMapping<ProcessorField>;
@@ -88,20 +95,50 @@ export interface ProcessorParseResult {
 
 const REQUIRED: ProcessorField[] = ['reference', 'amount', 'status', 'date'];
 
+function readMoney(raw: string | null, kobo: boolean): Kobo | null {
+  if (raw === null) return null;
+  if (kobo && /\d\.\d/.test(raw)) {
+    throw new Error(`amount "${raw}" has a decimal point but this column is in kobo. It was left out so it is not read as 100 times too much`);
+  }
+  if (!kobo && /\bkobo\b/i.test(raw)) return parseKobo(raw.replace(/kobo/gi, ''));
+  return kobo ? parseKobo(raw) : parseNaira(raw);
+}
+
 export function parseProcessorCsv(text: string, opts: ProcessorParseOptions = {}): ProcessorParseResult {
-  const table = readTable(text, PROCESSOR_ALIASES);
-  const mapping = { ...autoMap(table.headers, PROCESSOR_ALIASES), ...opts.mapping };
+  if (text.trim() === '') {
+    const table = readTable('');
+    return {
+      provider: opts.provider ?? 'generic',
+      importer: null,
+      records: [],
+      issues: [{ line: null, message: 'This file is empty. Nothing was imported.' }],
+      mapping: {},
+      table,
+    };
+  }
+  const aliases = importerAliases(PROCESSOR_IMPORTERS, PROCESSOR_ALIASES);
+  const table = readTable(text, aliases);
+  const mapping = { ...autoMap(table.headers, aliases), ...opts.mapping };
+  const importer = matchImporter(table.headers, PROCESSOR_IMPORTERS);
   const provider = opts.provider ?? detectProvider(table.headers, opts.filename);
   const issues: ParseIssue[] = [];
   const missing = REQUIRED.filter((f) => !mapping[f]);
   if (missing.length) {
-    issues.push({ line: null, message: `Processor file is missing required columns: ${missing.join(', ')}` });
-    return { provider, records: [], issues, mapping, table };
+    const found = table.headers.filter((h) => h.trim() !== '').join(', ') || '(none)';
+    issues.push({
+      line: null,
+      message: `Processor file is missing required columns: ${missing.join(', ')}. Found columns: ${found}. Expected one of: ${describeExpected(PROCESSOR_IMPORTERS)}`,
+    });
+    return { provider, importer, records: [], issues, mapping, table };
+  }
+  if (table.rows.length === 0) {
+    issues.push({ line: null, message: 'This file has no usable rows. Nothing was imported.' });
+    return { provider, importer, records: [], issues, mapping, table };
   }
 
   const read = rowReader(table.headers, mapping);
   const kobo = opts.amountUnit === 'kobo' || (opts.amountUnit === undefined && /kobo/i.test(mapping.amount ?? ''));
-  const money = (v: string | null): Kobo | null => (kobo ? parseKobo(v) : parseNaira(v));
+  const money = (v: string | null): Kobo | null => readMoney(v, kobo);
   const isTransferFile = read.has('transferCode') || read.has('recipient');
   const prefix = opts.idPrefix ?? 'P';
   const records: ProcessorRecord[] = [];
@@ -164,13 +201,24 @@ export function parseProcessorCsv(text: string, opts: ProcessorParseOptions = {}
         settlementDate: settlementDate ? parseDate(settlementDate) : null,
         customer: read.get(row, 'customer'),
         description: read.get(row, 'description'),
+        vat: money(read.get(row, 'vat')),
         line,
       };
       records.push(txn);
     } catch (e) {
-      issues.push({ line, message: `Processor row skipped: ${(e as Error).message}` });
+      issues.push({ line, message: `Left out this row (it could not be read): ${(e as Error).message}` });
     }
   });
 
-  return { provider, records, issues, mapping, table };
+  if (table.omittedShort > 0) {
+    issues.push({
+      line: null,
+      message: `Left out ${table.omittedShort} row(s) that did not have enough columns to be a transaction. They could not be read.`,
+    });
+  }
+  if (records.length === 0 && !issues.some((issue) => issue.line === null)) {
+    issues.unshift({ line: null, message: 'This file has no usable rows. Nothing was imported.' });
+  }
+
+  return { provider, importer, records, issues, mapping, table };
 }

@@ -17,7 +17,7 @@ describe('table reading', () => {
     expect(autoMap(['TX_REF', 'Amount'], { reference: ['tx ref'], amount: ['amount'], other: ['amount'] })).toEqual({ reference: 'TX_REF', amount: 'Amount' });
   });
   it('copes with an empty file', () => {
-    expect(readTable('')).toEqual({ headers: [], rows: [], headerRowIndex: 0 });
+    expect(readTable('')).toEqual({ headers: [], rows: [], headerRowIndex: 0, omittedShort: 0 });
   });
 });
 
@@ -77,7 +77,7 @@ describe('processor adapters', () => {
   });
 
   it('detects providers by filename then headers', () => {
-    expect(detectProvider([], 'moniepoint-export.csv')).toBe('monnify');
+    expect(detectProvider([], 'moniepoint-export.csv')).toBe('moniepoint');
     expect(detectProvider(['Reference', 'Paid At', 'Fees'])).toBe('paystack');
     expect(detectProvider(['a', 'b'])).toBe('generic');
   });

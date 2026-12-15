@@ -1,0 +1,3 @@
+SYNTHETIC FIXTURE,not a real customer,do not treat this as a Paystack export
+Reference,Amount,Fees,Status,Channel,Customer Email,Paid At,Settlement,Currency
+SYN-PS-1,"1,500.00",50.00,success,card,ada@example.com,15/12/2026 10:00,STL-SYN-1,NGN

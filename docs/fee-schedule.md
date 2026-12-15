@@ -14,7 +14,7 @@ All money values are kobo and percentages are basis points (150 = 1.5%), so the 
 | Field | Meaning |
 | --- | --- |
 | `id` | Name shown in exception messages |
-| `provider` | `paystack`, `flutterwave`, `monnify` or `generic` |
+| `provider` | `paystack`, `flutterwave`, `monnify`, `squad`, `opay`, `moniepoint` or `generic` |
 | `channels` | Channel names as they appear in the export, lower-case, or `["*"]` |
 | `scope` | `local`, `international` or `*` |
 | `percentBps` | Percentage in basis points |
@@ -36,4 +36,4 @@ The default schedule has one rule: Paystack Nigeria local transactions at **1.5%
 npx reconcile-ng ... --fees config/fee-schedule.example.json
 ```
 
-No defaults are shipped for Flutterwave, Monnify or international cards because those figures were not verified for this project. Add rules for them in your own config.
+No defaults are shipped for Flutterwave, Monnify, Squad, OPay, Moniepoint or international cards because those figures were not verified for this project. Add rules for them in your own config.

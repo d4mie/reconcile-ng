@@ -1,0 +1,3 @@
+SYNTHETIC FIXTURE,not a real customer,do not treat this as a Flutterwave export
+tx_ref,flw_ref,amount,app_fee,status,payment_type,created_at,currency,customer_email
+SYN-FLW-1,FLW-SYN-1,"2,000.00",30.00,successful,card,2026-12-15T10:00:00+01:00,NGN,ada@example.com

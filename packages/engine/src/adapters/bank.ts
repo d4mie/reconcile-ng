@@ -6,6 +6,9 @@
  */
 import { parseNaira } from '../money';
 import { parseDate } from '../dates';
+import { BANK_IMPORTERS, describeExpected, matchImporter } from '../importers/registry';
+import type { LayoutImporter } from '../importers/types';
+import { extractNarration } from '../quirks/narration';
 import type { BankLine } from '../types';
 import { autoMap, lineOf, normalizeHeader, readTable, rowReader, type ColumnMapping, type FieldAliases, type ParseIssue, type Table } from './table';
 
@@ -31,24 +34,27 @@ export interface BankPreset {
 }
 
 /**
- * Layout presets observed across common Nigerian bank exports. Treat
- * them as hints: banks change formats, and the column-mapping step is
- * the fallback when a statement does not match.
+ * Layout presets. Real bank CSV schemas are not published; each id comes
+ * from packages/engine/src/importers/banks and is unverified. `generic`
+ * is the signed-amount fallback, not a bank.
  */
 export const BANK_PRESETS: BankPreset[] = [
-  { id: 'gtbank', label: 'GTBank-style (Trans. Date, Value Date, Reference, Debits, Credits, Balance, Remarks)', signature: ['transdate', 'valuedate', 'debits', 'credits', 'remarks'] },
-  { id: 'access', label: 'Access-style (Posted Date, Value Date, Description, Debit, Credit, Balance)', signature: ['posteddate', 'valuedate', 'description', 'debit', 'credit'] },
-  { id: 'zenith', label: 'Zenith-style (Date Posted, Description, Debit, Credit, Value Date, Balance)', signature: ['dateposted', 'description', 'debit', 'credit', 'balance'] },
-  { id: 'firstbank', label: 'FirstBank-style (Trans Date, Reference, Narration, Value Date, Withdrawals, Lodgements, Balance)', signature: ['transdate', 'narration', 'withdrawals', 'lodgements'] },
-  { id: 'uba', label: 'UBA-style (Tran Date, Value Date, Narration, Chq No, Debit, Credit, Balance)', signature: ['trandate', 'narration', 'chqno', 'debit', 'credit'] },
+  ...BANK_IMPORTERS.map((importer) => ({
+    id: importer.id,
+    label: `${importer.label}-style (${importer.expectedColumns.join(', ')})`,
+    signature: [...importer.signature],
+  })),
   { id: 'generic', label: 'Generic (Date, Description, Amount with DR/CR)', signature: ['date', 'description', 'amount'] },
 ];
 
 export interface BankLayoutDetection {
   preset: BankPreset | null;
+  importer: LayoutImporter | null;
   mapping: ColumnMapping<BankField>;
   missing: string[];
   ok: boolean;
+  /** Names the columns a recognised bank file would have. */
+  expected: string;
 }
 
 const EXTRA_ALIASES: Partial<FieldAliases<BankField>> = { date: ['date posted'] };
@@ -79,9 +85,10 @@ export function detectBankLayout(headers: readonly string[], mapping?: ColumnMap
       bestScore = score;
     }
   }
+  const importer = matchImporter(headers, BANK_IMPORTERS);
   const m = { ...autoMap(headers, allAliases()), ...mapping };
   const missing = missingBankFields(m);
-  return { preset, mapping: m, missing, ok: missing.length === 0 };
+  return { preset, importer, mapping: m, missing, ok: missing.length === 0, expected: describeExpected(BANK_IMPORTERS) };
 }
 
 export interface BankParseOptions {
@@ -102,11 +109,24 @@ export function readBankTable(text: string): Table {
 }
 
 export function parseBankCsv(text: string, opts: BankParseOptions = {}): BankParseResult {
+  if (text.trim() === '') {
+    const table = readTable('');
+    const layout = detectBankLayout(table.headers, opts.mapping);
+    return { layout: { ...layout, ok: false }, lines: [], issues: [{ line: null, message: 'This file is empty. Nothing was imported.' }], table };
+  }
   const table = readBankTable(text);
   const layout = detectBankLayout(table.headers, opts.mapping);
   const issues: ParseIssue[] = [];
   if (!layout.ok) {
-    issues.push({ line: null, message: `Bank statement needs column mapping for: ${layout.missing.join(', ')}` });
+    const found = table.headers.filter((h) => h.trim() !== '').join(', ') || '(none)';
+    issues.push({
+      line: null,
+      message: `Bank statement needs column mapping for: ${layout.missing.join(', ')}. Found columns: ${found}. Expected one of: ${layout.expected}`,
+    });
+    return { layout, lines: [], issues, table };
+  }
+  if (table.rows.length === 0) {
+    issues.push({ line: null, message: 'This file is empty. Nothing was imported.' });
     return { layout, lines: [], issues, table };
   }
   const read = rowReader(table.headers, layout.mapping);
@@ -132,23 +152,40 @@ export function parseBankCsv(text: string, opts: BankParseOptions = {}): BankPar
         if (isDebit) debit = Math.abs(amount);
         else credit = Math.abs(amount);
       }
-      if (credit === 0 && debit === 0) return;
+      if (credit === 0 && debit === 0) {
+        issues.push({ line, message: 'Left out this row because the amount was zero. It was not treated as a transaction.' });
+        return;
+      }
       const vd = read.get(row, 'valueDate');
+      const narration = read.get(row, 'narration') ?? '';
+      const parts = extractNarration(narration);
       lines.push({
         id: `B${line}`,
         bank,
         date,
         valueDate: vd ? parseDate(vd, { dayFirst: opts.dayFirst }) : null,
-        narration: read.get(row, 'narration') ?? '',
+        narration,
         reference: read.get(row, 'reference'),
         credit,
         debit,
         balance: parseNaira(read.get(row, 'balance')),
+        narrationRefs: parts.references,
+        counterparty: parts.names[0] ?? null,
+        narrationKind: parts.kind,
         line,
       });
     } catch (e) {
-      issues.push({ line, message: `Bank row skipped: ${(e as Error).message}` });
+      issues.push({ line, message: `Left out this row (it could not be read): ${(e as Error).message}` });
     }
   });
+  if (table.omittedShort > 0) {
+    issues.push({
+      line: null,
+      message: `Left out ${table.omittedShort} row(s) that did not have enough columns to be a transaction. They could not be read.`,
+    });
+  }
+  if (lines.length === 0 && !issues.some((issue) => issue.line === null)) {
+    issues.unshift({ line: null, message: 'No money rows could be read from this statement.' });
+  }
   return { layout, lines, issues, table };
 }
