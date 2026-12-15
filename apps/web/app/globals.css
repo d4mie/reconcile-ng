@@ -1375,6 +1375,51 @@ td.tone-warn {
   margin-right: 0.75rem;
   color: var(--accent-2);
 }
+.plain {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.plain-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.plain-headline {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  flex: 1 1 16rem;
+}
+.plain-issues {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.plain-issues p {
+  margin: 0;
+}
+.lang select {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
 .inspector-foot {
   display: flex;
   justify-content: space-between;
