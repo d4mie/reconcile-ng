@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "sisterRepo": "https://github.com/d4mie/webhook-torture-chamber",
+  "commit": "34698713e3a9a9138e2c5ca376f508d235f14e78",
+  "sourcePath": "packages/core/src/scenarios.ts",
+  "scenarios": {
+    "exact-duplicate": { "title": "Exact duplicate delivery", "line": 54 },
+    "delayed-replay": { "title": "Same event replayed hours later", "line": 72 },
+    "out-of-order": { "title": "Out-of-order events", "line": 94 },
+    "concurrent-duplicates": { "title": "Concurrent duplicates", "line": 115 },
+    "invalid-signature": { "title": "Invalid signature", "line": 131 },
+    "missing-signature": { "title": "Missing signature", "line": 144 },
+    "stale-timestamp": { "title": "Timestamp outside the tolerance window", "line": 157 },
+    "slow-then-retry": { "title": "Timeout, then the provider retries", "line": 178 },
+    "error-then-retry": { "title": "5xx, then the provider retries", "line": 198 },
+    "amount-mismatch": { "title": "Amount mismatch", "line": 218 },
+    "unknown-event": { "title": "Unknown event type", "line": 234 },
+    "malformed-body": { "title": "Malformed body", "line": 249 }
+  },
+  "findings": {
+    "paid_twice": {
+      "prevention": "Keep the provider event id and credit the customer once. The same event can arrive twice in a row, hours later, many times at once, or again after a timeout or a 500.",
+      "scenarios": ["exact-duplicate", "delayed-replay", "concurrent-duplicates", "slow-then-retry", "error-then-retry"]
+    },
+    "refund_not_reflected": {
+      "prevention": "Apply a refund even when it arrives before the charge, and do not move a successful payment back to pending. If a transfer fails, reverse the ledger debit.",
+      "scenarios": ["out-of-order"]
+    },
+    "amount_differs": {
+      "prevention": "Refuse a webhook whose amount is not the amount you initialized. Do not post the difference.",
+      "scenarios": ["amount-mismatch"]
+    },
+    "payment_with_no_order": {
+      "prevention": "A verified successful charge must create one order. Do not drop a real charge because the body looked odd, the event type was unfamiliar, or the first attempt timed out or returned 500.",
+      "scenarios": ["malformed-body", "unknown-event", "slow-then-retry", "error-then-retry"]
+    },
+    "order_with_no_payment": {
+      "prevention": "Do not create a paid order from an event with a bad signature, no signature, a stale timestamp, or an event type you do not recognise.",
+      "scenarios": ["invalid-signature", "missing-signature", "stale-timestamp", "unknown-event"]
+    },
+    "late_settlement": {
+      "prevention": "Reject a settlement notice signed outside your tolerance, and do not book a replayed settlement as a new payout. Card, transfer and POS batches usually arrive on T+1 with fees already taken off.",
+      "scenarios": ["stale-timestamp", "delayed-replay"]
+    },
+    "short_settlement": {
+      "prevention": "One bank credit should equal the batch net after fees. Refuse a webhook whose amount is not the amount you initialized, before a short batch is the first time you notice.",
+      "scenarios": ["amount-mismatch"]
+    },
+    "fee_differs": {
+      "prevention": "Webhook tests do not see the processor fee. Compare the fee on the export with your price list, including 7.5% VAT. The amount-mismatch scenario is what stops a webhook from posting a different gross.",
+      "scenarios": ["amount-mismatch"]
+    },
+    "stuck_payout": {
+      "prevention": "A timeout or a 500 is not a failed transfer. Do not send the money again until the processor says the first attempt failed, and do not let a later pending event cancel a success.",
+      "scenarios": ["slow-then-retry", "error-then-retry", "out-of-order"]
+    },
+    "payout_not_booked": {
+      "prevention": "When a transfer succeeds, write the ledger payout even if the first webhook attempt timed out or returned 500. The retry must not be the only copy of that payout.",
+      "scenarios": ["slow-then-retry", "error-then-retry", "malformed-body"]
+    },
+    "payout_not_sent": {
+      "prevention": "Only record a payout when a verified transfer webhook says success. An unsigned, badly signed, or unknown event must not create one.",
+      "scenarios": ["invalid-signature", "missing-signature", "unknown-event"]
+    }
+  },
+  "rules": [
+    { "exceptionType": "duplicate", "match": "type", "finding": "paid_twice" },
+    { "exceptionType": "amount_mismatch", "match": "type", "finding": "amount_differs" },
+    { "exceptionType": "fee_mismatch", "match": "type", "finding": "fee_differs" },
+    { "exceptionType": "partial_settlement", "match": "type", "finding": "short_settlement" },
+    { "exceptionType": "missing_in_ledger", "match": "subtype", "subtype": "processor_payment_not_booked", "finding": "payment_with_no_order" },
+    { "exceptionType": "missing_in_ledger", "match": "subtype", "subtype": "bank_credit_not_booked", "finding": "payment_with_no_order" },
+    { "exceptionType": "missing_in_ledger", "match": "subtype", "subtype": "transfer_not_booked", "finding": "payout_not_booked" },
+    { "exceptionType": "missing_in_processor", "match": "subtype", "subtype": "processor_status_reversed", "finding": "refund_not_reflected" },
+    { "exceptionType": "missing_in_processor", "match": "prefix", "subtypePrefix": "processor_status_", "finding": "order_with_no_payment" },
+    { "exceptionType": "missing_in_processor", "match": "subtype", "subtype": "ledger_credit_without_payment", "finding": "order_with_no_payment" },
+    { "exceptionType": "missing_in_processor", "match": "subtype", "subtype": "payout_not_sent", "finding": "payout_not_sent" },
+    { "exceptionType": "missing_in_bank", "match": "subtype", "subtype": "settlement_not_received", "finding": "late_settlement" },
+    { "exceptionType": "missing_in_bank", "match": "subtype", "subtype": "ledger_receipt_not_in_bank", "finding": "order_with_no_payment" },
+    { "exceptionType": "stuck_transfer", "match": "subtype", "subtype": "failed_not_reversed_in_ledger", "finding": "refund_not_reflected" },
+    { "exceptionType": "stuck_transfer", "match": "prefix", "subtypePrefix": "pending_over_", "finding": "stuck_payout" }
+  ]
+}

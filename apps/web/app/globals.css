@@ -1371,6 +1371,10 @@ td.tone-warn {
   color: var(--text);
   line-height: 1.6;
 }
+.finding-link {
+  margin-right: 0.75rem;
+  color: var(--accent-2);
+}
 .inspector-foot {
   display: flex;
   justify-content: space-between;

@@ -441,6 +441,17 @@ function Inspector({ exception: e, onClose }: { exception: ReconException; onClo
           </div>
           <CompareBars expected={e.expected} actual={e.actual} />
           <p className="inspector-message">{e.message}</p>
+          <div data-testid="finding">
+            <p className="eyebrow">How to prevent this</p>
+            <p className="inspector-message">{e.finding.prevention}</p>
+            <p className="muted small">
+              {e.finding.scenarios.map((scenario) => (
+                <a key={scenario.id} href={scenario.url} className="finding-link">
+                  {scenario.id}
+                </a>
+              ))}
+            </p>
+          </div>
 
           <dl className="kv">
             <dt>Reference</dt>

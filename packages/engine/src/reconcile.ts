@@ -19,6 +19,7 @@ import { normalizeReference } from './text';
 import { isExpectedLevy, isLevyNarration } from './quirks/levy';
 import { narrationQuotes, quotedKnownReference } from './quirks/narration-match';
 import { judgeFee } from './quirks/vat';
+import { requireFinding } from './findings/map';
 import { summarize, type ReportSummary } from './summary';
 import type {
   BankLine,
@@ -146,7 +147,8 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
 
   const raise = (d: Draft) => {
     const id = [d.type, d.subtype ?? '-', ...d.records.map((r) => `${r.source}:${r.id}`)].join('|');
-    exceptions.push({ ...d, id, expected: d.expected ?? null, actual: d.actual ?? null });
+    const finding = requireFinding(d.type, d.subtype);
+    exceptions.push({ ...d, id, expected: d.expected ?? null, actual: d.actual ?? null, finding });
   };
 
   const txns = input.processor.filter((p): p is ProcessorTransaction => p.kind === 'collection');
