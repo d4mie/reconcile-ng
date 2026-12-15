@@ -1,0 +1,3 @@
+SYNTHETIC FIXTURE,not a real customer,do not treat this as a Moniepoint export
+Transaction Reference,Amount,Fee,Status,Transaction Date,Settlement Status,Terminal ID,Currency,Channel
+MP-SYN-1,"4,000.00",60.00,success,15/12/2026 10:00,settled,2P123456,NGN,pos

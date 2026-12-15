@@ -10,12 +10,15 @@
  *   6. Processor transfers vs ledger payouts and age windows
  *   7. Summary
  */
-import { HOUR_MS, type EpochMs } from './dates';
+import { calendarDaysBetween, HOUR_MS, type EpochMs } from './dates';
 import { computeFee, DEFAULT_FEE_SCHEDULE, findFeeRule, type FeeSchedule } from './fees';
 import { classifyJournals, DEFAULT_ACCOUNTS, type AccountMap, type JournalIntent } from './ledger';
 import { DEFAULT_MATCHING, matchRecords, type Matchable, type MatchingOptions } from './match';
 import { formatNaira, type Kobo } from './money';
-import { normalizeReference, narrationContainsReference } from './text';
+import { normalizeReference } from './text';
+import { isExpectedLevy, isLevyNarration } from './quirks/levy';
+import { narrationQuotes, quotedKnownReference } from './quirks/narration-match';
+import { judgeFee } from './quirks/vat';
 import { summarize, type ReportSummary } from './summary';
 import type {
   BankLine,
@@ -72,6 +75,21 @@ export interface ReconcileInput {
   journals: readonly Journal[];
 }
 
+export interface DroppedFile {
+  file: string;
+  count: number;
+  lines: number[];
+}
+
+export interface DroppedRows {
+  count: number;
+  files: DroppedFile[];
+  /** Plain sentence for the person reading the report. Null when every row was kept. */
+  sentence: string | null;
+}
+
+export const EMPTY_DROPPED: DroppedRows = { count: 0, files: [], sentence: null };
+
 export interface ReconcileReport {
   engineVersion: string;
   asOf: EpochMs;
@@ -81,6 +99,8 @@ export interface ReconcileReport {
   matches: MatchResult[];
   exceptions: ReconException[];
   warnings: string[];
+  /** Rows the parsers left out. reconcile() itself sets an empty value; reconcileFiles fills it. */
+  dropped: DroppedRows;
 }
 
 export function resolveConfig(opts: ReconcileOptions): ResolvedConfig {
@@ -253,7 +273,30 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
       continue;
     }
     const expectedFee = computeFee(rule, t.amount);
-    if (Math.abs(t.fee - expectedFee) > config.feeSchedule.tolerance) {
+    const verdict = judgeFee(t.fee, expectedFee, t.vat ?? null, config.feeSchedule.tolerance);
+    if (verdict.kind === 'vat_inclusive') {
+      warnings.push(
+        `Fee on ${t.reference} (${formatNaira(t.amount)}) is ${formatNaira(t.fee)}, which is rule ${rule.id} plus 7.5% VAT. The fee column was read as VAT-inclusive, not as an overcharge.`,
+      );
+      continue;
+    }
+    if (verdict.kind === 'vat_wrong') {
+      raise({
+        type: 'fee_mismatch',
+        subtype: 'vat_on_fee',
+        severity: 'low',
+        reference: t.reference,
+        date: t.paidAt,
+        amount: Math.abs((t.vat ?? 0) - verdict.expectedVat),
+        expected: verdict.expectedVat,
+        actual: t.vat ?? 0,
+        variance: verdict.expectedVat - (t.vat ?? 0),
+        message: `VAT on the fee for ${t.reference} was ${formatNaira(t.vat ?? 0)}. 7.5% of the ${formatNaira(t.fee)} fee is ${formatNaira(verdict.expectedVat)}.`,
+        records: [ref.txn(t)],
+      });
+      if (Math.abs(t.fee - expectedFee) <= config.feeSchedule.tolerance) continue;
+    }
+    if (verdict.kind === 'mismatch' || (verdict.kind === 'vat_wrong' && Math.abs(t.fee - expectedFee) > config.feeSchedule.tolerance)) {
       raise({
         type: 'fee_mismatch',
         subtype: t.fee > expectedFee ? 'overcharged' : 'undercharged',
@@ -279,7 +322,9 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
   if (unbatched) warnings.push(`${unbatched} successful transaction(s) have no settlement id and were not checked against the bank.`);
 
   for (const batch of batches) {
-    let linked = credits.filter((b) => !usedBank.has(b.id) && (narrationContainsReference(b.narration, batch.id) || normalizeReference(b.reference) === normalizeReference(batch.id)));
+    const pos = batch.txns.length > 0 && batch.txns.every((t) => /\bpos\b|point of sale/.test(t.channel));
+    const kind = pos ? 'POS settlement' : 'settlement';
+    let linked = credits.filter((b) => !usedBank.has(b.id) && (narrationQuotes(b.narration, batch.id) || normalizeReference(b.reference) === normalizeReference(batch.id)));
     let method: 'settlement_reference' | 'settlement_amount' = 'settlement_reference';
     if (linked.length === 0) {
       const lo = batch.date - config.settlement.daysBefore * 24 * HOUR_MS;
@@ -297,7 +342,7 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
     if (linked.length === 0) {
       const due = batch.date + config.settlement.daysAfter * 24 * HOUR_MS;
       if (due > config.asOf) {
-        warnings.push(`Settlement ${batch.id} (${formatNaira(batch.net)}) is not yet due in the bank.`);
+        warnings.push(`${capitalise(kind)} ${batch.id} (${formatNaira(batch.net)}) is not yet due in the bank. Card, transfer and POS batches usually arrive on T+1.`);
         continue;
       }
       raise({
@@ -310,7 +355,7 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
         expected: batch.net,
         actual: 0,
         variance: -batch.net,
-        message: `${capitalise(batch.provider)} settlement ${batch.id} (${batch.txns.length} payments, net ${formatNaira(batch.net)}) never reached the bank.`,
+        message: `${capitalise(batch.provider)} ${kind} ${batch.id} (${batch.txns.length} payments, net ${formatNaira(batch.net)}, fees taken off before the credit) never reached the bank.`,
         records: batch.txns.map(ref.txn),
       });
       continue;
@@ -318,6 +363,12 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
 
     const total = linked.reduce((s, b) => s + b.credit, 0);
     const first = linked[0]!;
+    const lateDays = calendarDaysBetween(first.date, batch.date);
+    if (lateDays > 1) {
+      warnings.push(
+        `${capitalise(kind)} ${batch.id} reached the bank ${lateDays} days after the settlement date. These batches are usually paid on T+1, with fees taken off the credit.`,
+      );
+    }
     if (linked.length > 1 && total === batch.net) {
       matches.push({ id: `settlement_bank|${batch.id}`, kind: 'settlement_bank', method, score: 1, reference: batch.id, amount: batch.net, records });
       continue;
@@ -335,7 +386,7 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
         expected: batch.net,
         actual: first.credit,
         variance: first.credit - batch.net,
-        message: `Settlement ${batch.id} should pay ${formatNaira(batch.net)} but the bank received ${formatNaira(first.credit)}. Short by ${formatNaira(batch.net - first.credit)}.`,
+        message: `${capitalise(kind)} ${batch.id} should pay ${formatNaira(batch.net)} but the bank received ${formatNaira(first.credit)}. Short by ${formatNaira(batch.net - first.credit)}.`,
         records: [ref.bank(first), ...batch.txns.map(ref.txn)],
       });
     } else if (first.credit > batch.net) {
@@ -349,7 +400,7 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
         expected: batch.net,
         actual: first.credit,
         variance: first.credit - batch.net,
-        message: `Bank received ${formatNaira(first.credit)} for settlement ${batch.id}, ${formatNaira(first.credit - batch.net)} more than the processor reports.`,
+        message: `Bank received ${formatNaira(first.credit)} for ${kind} ${batch.id}, ${formatNaira(first.credit - batch.net)} more than the processor reports.`,
         records: [ref.bank(first), ...batch.txns.map(ref.txn)],
       });
     }
@@ -364,7 +415,7 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
         expected: 0,
         actual: dup.credit,
         variance: dup.credit,
-        message: `Settlement ${batch.id} was credited again on bank line ${dup.line} (${formatNaira(dup.credit)}). The processor is likely to recover the extra credit; do not treat it as revenue.`,
+        message: `${capitalise(kind)} ${batch.id} was credited again on bank line ${dup.line} (${formatNaira(dup.credit)}). The processor is likely to recover the extra credit; do not treat it as revenue.`,
         records: [ref.bank(first), ref.bank(dup)],
       });
     }
@@ -372,8 +423,15 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
 
   // 5. Remaining bank credits <-> ledger receipts straight into the bank.
   const receipts = intents.filter((i): i is Extract<JournalIntent, { kind: 'bank_receipt' }> => i.kind === 'bank_receipt');
+  const knownReceiptRefs = new Set(receipts.map((r) => normalizeReference(r.journal.reference)).filter((r) => r.length >= 6));
   const bl = matchRecords(
-    credits.filter((b) => !usedBank.has(b.id)).map((b) => ({ ...asMatchable(b.id, b.reference ?? '', b.credit, b.date, b.narration, b.line), b })),
+    credits.filter((b) => !usedBank.has(b.id)).map((b) => {
+      const quoted = quotedKnownReference(b.narration, knownReceiptRefs);
+      const sameAmount = quoted
+        ? receipts.some((r) => normalizeReference(r.journal.reference) === normalizeReference(quoted) && r.amount === b.credit)
+        : false;
+      return { ...asMatchable(b.id, sameAmount && quoted ? quoted : (b.reference ?? ''), b.credit, b.date, [b.narration, b.counterparty ?? ''].join(' '), b.line), b };
+    }),
     receipts.map((r) => ({ ...asMatchable(r.journal.id, r.journal.reference, r.amount, r.journal.postedAt, r.journal.description, r.journal.line), r })),
     config.matching,
   );
@@ -425,8 +483,21 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
       records: [ref.journal(r.journal)],
     });
   }
-  const debits = input.bank.filter((b) => b.debit > 0).length;
-  if (debits) warnings.push(`${debits} bank debit line(s) were not reconciled; this version reconciles inflows and processor transfers.`);
+  const levyLines = input.bank.filter((b) => b.debit > 0 && (b.narrationKind === 'levy' || isLevyNarration(b.narration)));
+  const otherDebits = input.bank.filter((b) => b.debit > 0 && !levyLines.includes(b));
+  if (otherDebits.length) warnings.push(`${otherDebits.length} bank debit line(s) were not reconciled; this version reconciles inflows, the ₦50 transfer levy, and processor transfers.`);
+  const expectedLevies = levyLines.filter((b) => isExpectedLevy(b.debit));
+  if (expectedLevies.length) {
+    warnings.push(
+      `${expectedLevies.length} electronic money transfer levy debit(s) of ₦50 were recognised. They are the statutory ₦50 on electronic transfers of ₦10,000 and above, not missing payments.`,
+    );
+  }
+  for (const line of levyLines) {
+    if (isExpectedLevy(line.debit)) continue;
+    warnings.push(
+      `Bank line ${line.line} is narrated as a transfer levy or stamp duty but the amount is ${formatNaira(line.debit)}, not ₦50. It was kept in the report so it is not ignored.`,
+    );
+  }
 
   // 6. Transfers.
   reconcileTransfers(transfers, intents, config, matches, raise);
@@ -441,6 +512,7 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
     matches,
     exceptions: ordered,
     warnings,
+    dropped: EMPTY_DROPPED,
   };
 }
 

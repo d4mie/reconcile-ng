@@ -63,7 +63,10 @@ function hour24(h: string | undefined, ampm: string | undefined): number {
  * "MMM d, yyyy", each with an optional time and offset.
  */
 export function parseDate(input: string, opts: { dayFirst?: boolean } = {}): EpochMs {
-  const s = input.trim();
+  // "Feb 1st, 2026" shows up in Paystack dashboard exports. The support article
+  // names "Paid at" but does not publish the strftime, so the ordinal is accepted
+  // without treating that shape as an official format.
+  const s = input.trim().replace(/(\d)(st|nd|rd|th)\b/gi, '$1');
   const dayFirst = opts.dayFirst ?? true;
   let m: RegExpExecArray | null;
 

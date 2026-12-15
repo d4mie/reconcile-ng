@@ -1,0 +1,3 @@
+SYNTHETIC FIXTURE,not a real customer,do not treat this as an OPay export
+Order No,Order Status,Order Amount,Fee,Currency,Pay Method,Create Time,User Email
+OP-SYN-1,successful,"3,000.00",45.00,NGN,card,15/12/2026 10:00,ada@example.com

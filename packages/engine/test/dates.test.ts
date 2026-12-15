@@ -24,6 +24,7 @@ describe('parseDate', () => {
     expect(parseDate('03-Nov-2026')).toBe(parseDate('2026-11-03'));
     expect(parseDate('03 November 2026 2:30 PM')).toBe(parseDate('2026-11-03 14:30'));
     expect(parseDate('Nov 3, 2026')).toBe(parseDate('2026-11-03'));
+    expect(parseDate('Feb 1st, 2026 07:25:51 AM')).toBe(parseDate('2026-02-01 07:25:51'));
     expect(parseDate('03-Sept-2026')).toBe(parseDate('2026-09-03'));
   });
   it('handles 12 AM / 12 PM', () => {

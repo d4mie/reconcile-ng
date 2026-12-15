@@ -62,8 +62,8 @@ Other scripts: `npm test`, `npm run lint`, `npm run typecheck`, `npm run samples
 ```mermaid
 flowchart LR
   subgraph Inputs["CSV files (stay on your machine)"]
-    P[Processor export<br/>Paystack / Flutterwave / Monnify]
-    B[Bank statement<br/>GTB, Access, Zenith, FirstBank, UBA or mapped]
+    P[Processor export<br/>Paystack / Flutterwave / Monnify / Squad / OPay / Moniepoint]
+    B[Bank statement<br/>GTB, Access, Zenith, UBA, FirstBank, Kuda, Moniepoint or mapped]
     L[Ledger<br/>journal lines or orders]
   end
   subgraph Engine["@reconcile-ng/engine (pure TypeScript, no I/O)"]
@@ -106,7 +106,18 @@ The ledger side is a double-entry journal. See [docs/ledger-model.md](docs/ledge
 
 - **Fees.** The default rule is Paystack Nigeria local pricing as listed on [paystack.com/pricing](https://paystack.com/pricing): 1.5% + ₦100, ₦100 waived under ₦2,500, capped at ₦2,000. Verify the current figures before relying on them, and override with `--fees`. No Flutterwave or Monnify defaults ship, because their pricing was not verified for this project. See [docs/fee-schedule.md](docs/fee-schedule.md).
 - **Transfer windows.** The 24h and 48h thresholds are a nod to the Central Bank of Nigeria's expectations that failed electronic transfers and disputes are resolved promptly. They are configurable review thresholds chosen for this tool, not a statement of what any regulation requires. Check the current CBN circulars for your case.
-- **Bank layouts.** The bank presets are based on commonly seen export column names. Banks change their formats, so any statement that does not match goes through the column-mapping step.
+- **Bank layouts.** Nigerian banks do not publish a CSV schema. Each bank is one file in `packages/engine/src/importers/banks` plus a synthetic fixture. Auto-detection is by header names. If a file does not match, the error names the columns that were found and the columns each bank file expects. Every bank layout in this repo is **unverified** until someone checks it against a real statement. See the list below.
+
+## Supported files
+
+All of these are **unverified** as fixed CSV layouts. Where a public page names fields, the importer comment cites it. Where it does not, the columns are a declared hypothesis and the error you get on a real file will say so.
+
+| Kind | Names | Status |
+| --- | --- | --- |
+| Processor | Paystack, Flutterwave, Monnify, Squad, OPay, Moniepoint | unverified header row. Paystack's own help names Reference, Amount, Fees, Paid at, Channel and status, and says the CSV columns are chosen at export time. |
+| Bank | GTBank, Access, Zenith, UBA, FirstBank, Kuda, Moniepoint | unverified. Kuda and Moniepoint use a declared hypothesis (Money In/Money Out, and Session ID) so a generic statement is not mislabelled. |
+
+The same pass handles kobo and naira, ₦ and thousands separators, West Africa Time, day-first dates, references and names pulled out of transfer narrations, 7.5% VAT on a fee, the ₦50 electronic money transfer levy (still often narrated as stamp duty), a settlement batch that arrives as one credit on T+1 with fees taken off, and a POS batch. A row that cannot be read is counted and written in plain words. It is not dropped quietly.
 
 ## Sample data
 
