@@ -9,7 +9,9 @@ import {
   formatNaira,
   formatWat,
   InputError,
+  isLanguage,
   parseDate,
+  plainReport,
   reconcileFiles,
   reportToJson,
   validateFeeSchedule,
@@ -43,6 +45,8 @@ Options:
   --review-hours <h>     Flag pending/failed transfers older than this (default 24)
   --escalate-hours <h>   Escalate them after this (default 48)
   --fail-on-exceptions   Exit with code 1 when any exception is found (for CI/cron)
+  --lang <code>          Plain-report language: en, pcm, yo, ha, ig (default en)
+  --plain                Also print a shop-owner summary (use with --lang)
   -h, --help             Show help
   -v, --version          Show version
 `;
@@ -95,6 +99,8 @@ export async function main(argv: string[], io: Io = defaultIo): Promise<number> 
         'review-hours': { type: 'string' },
         'escalate-hours': { type: 'string' },
         'fail-on-exceptions': { type: 'boolean', default: false },
+        lang: { type: 'string' },
+        plain: { type: 'boolean', default: false },
         quiet: { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h', default: false },
         version: { type: 'boolean', short: 'v', default: false },
@@ -141,7 +147,10 @@ export async function main(argv: string[], io: Io = defaultIo): Promise<number> 
 
     if (args.out) writeFileSync(args.out, extname(args.out).toLowerCase() === '.csv' ? exceptionsToCsv(report) : reportToJson(report) + '\n');
     if (args['exceptions-csv']) writeFileSync(args['exceptions-csv'], exceptionsToCsv(report));
+    const language = args.lang ?? 'en';
+    if (!isLanguage(language)) throw new InputError(`--lang must be one of en, pcm, yo, ha, ig`);
     if (!args.quiet) io.stdout(renderSummary(report, args.out));
+    if (args.plain) io.stdout(plainReport(report, language).whatsapp + '\n');
     return args['fail-on-exceptions'] && report.exceptions.length > 0 ? 1 : 0;
   } catch (e) {
     const err = e as NodeJS.ErrnoException;

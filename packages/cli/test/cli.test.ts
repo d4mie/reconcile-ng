@@ -69,4 +69,12 @@ describe('cli', () => {
     expect(parseBankMap('date=Txn Day, credit=In=flow')).toEqual({ date: 'Txn Day', credit: 'In=flow' });
     expect(() => parseBankMap('date')).toThrow();
   });
+
+  it('prints a Pidgin WhatsApp summary when asked', async () => {
+    const io = capture();
+    expect(await main([...base, '--plain', '--lang', 'pcm'], io)).toBe(0);
+    expect(io.out).toMatch(/You fit don lose/);
+    expect(io.out).toMatch(/Your file dem stay for dis phone/);
+    expect(await main([...base, '--lang', 'nope'], capture())).toBe(2);
+  });
 });

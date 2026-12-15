@@ -25,8 +25,11 @@ import {
   exceptionsToCsv,
   formatNaira,
   formatWat,
+  LANGUAGES,
+  plainReport,
   reportToJson,
   type ExceptionType,
+  type Language,
   type ReconcileReport,
   type ReconException,
   type Severity,
@@ -54,8 +57,10 @@ export function Report({ report, sample, onReset }: { report: ReconcileReport; s
   const [severity, setSeverity] = useState<Severity | 'all'>('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
+  const [lang, setLang] = useState<Language>('en');
   const search = useRef<HTMLInputElement>(null);
   const s = report.summary;
+  const plain = useMemo(() => plainReport(report, lang), [report, lang]);
 
   // "/" jumps to search, like most dev tools.
   useEffect(() => {
@@ -130,6 +135,41 @@ export function Report({ report, sample, onReset }: { report: ReconcileReport; s
           </button>
         </div>
       </div>
+
+      <section className="plain m-solid" data-testid="plain-report">
+        <div className="plain-toolbar">
+          <h2 className="plain-headline" data-testid="plain-headline">{plain.headline}</h2>
+          <label className="lang">
+            <span className="sr">Language</span>
+            <select data-testid="lang" value={lang} onChange={(e) => setLang(e.target.value as Language)}>
+              {LANGUAGES.map((code) => (
+                <option key={code} value={code}>
+                  {code === 'en' ? 'English' : code === 'pcm' ? 'Nigerian Pidgin' : code === 'yo' ? 'Yorùbá' : code === 'ha' ? 'Hausa' : 'Igbo'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="btn btn-quiet btn-sm press"
+            data-testid="copy-whatsapp"
+            onClick={() => {
+              void navigator.clipboard.writeText(plain.whatsapp);
+            }}
+          >
+            <ClipboardCopy aria-hidden size={15} />
+            Copy for WhatsApp
+          </button>
+        </div>
+        <ol className="plain-issues">
+          {plain.issues.map((issue) => (
+            <li key={issue.id}>
+              <p>{issue.sentence}</p>
+              <p className="muted small">{issue.next}</p>
+            </li>
+          ))}
+        </ol>
+        {plain.dropped && <p>{plain.dropped}</p>}
+      </section>
 
       <div className="kpis">
         <div className="kpi kpi-hero m-glass m-sheen reveal" style={delay(1)}>
