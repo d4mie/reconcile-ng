@@ -10,6 +10,7 @@ export * from './summary';
 export * from './reconcile';
 export * from './export';
 export * from './files';
+export * from './findings/map';
 export * from './importers';
 export * from './quirks/levy';
 export * from './quirks/narration';

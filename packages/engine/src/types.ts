@@ -1,5 +1,6 @@
 import type { Kobo } from './money';
 import type { EpochMs } from './dates';
+import type { FindingLink } from './findings/map';
 
 export type Provider = 'paystack' | 'flutterwave' | 'monnify' | 'squad' | 'opay' | 'moniepoint' | 'generic';
 export type TxnStatus = 'success' | 'failed' | 'pending' | 'reversed' | 'abandoned';
@@ -126,6 +127,8 @@ export interface ReconException {
   variance: Kobo;
   message: string;
   records: RecordRef[];
+  /** Which torture-chamber scenario would have caught this before launch. */
+  finding: FindingLink;
 }
 
 export type MatchMethod = 'reference' | 'fuzzy' | 'settlement_reference' | 'settlement_amount';

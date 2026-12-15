@@ -100,7 +100,7 @@ Matching runs in stages, each one-to-one:
 6. **Bank ↔ ledger.** Remaining bank credits are matched, with the same two passes, to ledger entries that debit a bank account directly (e.g. invoices paid by transfer).
 7. **Transfers.** Processor transfers are aged against `asOf`. Pending past 24h is flagged for review, past 48h it is escalated, and a failed transfer whose ledger debit was never reversed is flagged. Successful transfers must have a ledger payout, and vice versa.
 
-The ledger side is a double-entry journal. See [docs/ledger-model.md](docs/ledger-model.md) for how intent is read from accounts, and how this model is designed to be shared with [Webhook Torture Chamber](https://github.com/d4mie/webhook-torture-chamber).
+The ledger side is a double-entry journal. See [docs/ledger-model.md](docs/ledger-model.md). Each finding names the [Webhook Torture Chamber](https://github.com/d4mie/webhook-torture-chamber) scenario that would have caught it before launch. The shared map is [packages/engine/src/findings/scenario-map.json](packages/engine/src/findings/scenario-map.json). Scenario ids match that repo (`exact-duplicate`, `delayed-replay`, `out-of-order`, `concurrent-duplicates`, `invalid-signature`, `missing-signature`, `stale-timestamp`, `slow-then-retry`, `error-then-retry`, `amount-mismatch`, `unknown-event`, `malformed-body`).
 
 ## Fees, timelines and other careful wording
 
