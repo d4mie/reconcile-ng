@@ -88,6 +88,10 @@ test('nothing is sent anywhere except same-origin static files', async ({ page }
     if (!r.url().startsWith('http://localhost:3123')) external.push(r.url());
   });
   await page.goto('/');
+  await expect(page.getByTestId('privacy-note')).toHaveText('Your files never leave this device');
+  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  expect(csp).toContain("connect-src 'self'");
+  expect(csp).not.toMatch(/https?:/);
   await page.getByTestId('try-sample').click();
   await expect(page.getByTestId('report')).toBeVisible();
   expect(external).toEqual([]);
