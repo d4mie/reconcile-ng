@@ -19,7 +19,11 @@ const SISTER_IDS = [
   'amount-mismatch',
   'unknown-event',
   'malformed-body',
-] as const;
+  'refund-after-success',
+  'transfer-reversed',
+  'kobo-naira-confusion',
+  'late-signed-webhook',
+];
 
 const dir = join(import.meta.dirname, '..', '..', '..', 'samples');
 const file = (name: string) => ({ name, text: readFileSync(join(dir, name), 'utf8') });
@@ -31,9 +35,10 @@ describe('finding to torture-chamber scenario', () => {
 
   it('links each scenario at the pinned line in webhook-torture-chamber', () => {
     expect(scenarioUrl('exact-duplicate')).toBe(
-      'https://github.com/d4mie/webhook-torture-chamber/blob/34698713e3a9a9138e2c5ca376f508d235f14e78/packages/core/src/scenarios.ts#L54',
+      'https://github.com/d4mie/webhook-torture-chamber/blob/dd90093898d32749cb10d65f6a1af7cfade4bc92/packages/core/src/scenarios.ts#L56',
     );
-    expect(scenarioUrl('malformed-body')).toMatch(/#L249$/);
+    expect(scenarioUrl('malformed-body')).toMatch(/#L285$/);
+    expect(scenarioUrl('kobo-naira-confusion')).toMatch(/#L395$/);
   });
 
   it('gives every sample exception a finding, a prevention line, and a scenario link', () => {
@@ -53,7 +58,7 @@ describe('finding to torture-chamber scenario', () => {
       for (const scenario of exception.finding.scenarios) {
         expect(SISTER_IDS).toContain(scenario.id);
         expect(scenario.url).toContain('webhook-torture-chamber');
-        expect(scenario.url).toContain(scenario.id === 'exact-duplicate' ? '#L54' : '#L');
+        expect(scenario.url).toContain(scenario.id === 'exact-duplicate' ? '#L56' : '#L');
       }
     }
     const paidTwice = report.exceptions.find((e) => e.type === 'duplicate' && e.subtype === 'double_ledger_credit');
@@ -72,7 +77,11 @@ describe('finding to torture-chamber scenario', () => {
     expect(requireFinding('missing_in_processor', 'processor_status_reversed').id).toBe('refund_not_reflected');
     expect(requireFinding('missing_in_processor', 'processor_status_failed').id).toBe('order_with_no_payment');
     expect(requireFinding('stuck_transfer', 'pending_over_48h').id).toBe('stuck_payout');
-    expect(requireFinding('stuck_transfer', 'failed_not_reversed_in_ledger').id).toBe('refund_not_reflected');
+    expect(requireFinding('stuck_transfer', 'failed_not_reversed_in_ledger').id).toBe('stuck_payout');
+    expect(requireFinding('stuck_transfer', 'transfer_reversal_missing').id).toBe('transfer_reversal_missing');
     expect(requireFinding('missing_in_bank', 'settlement_not_received').id).toBe('late_settlement');
+    expect(requireFinding('amount_mismatch', 'unit_confusion').id).toBe('unit_confusion');
+    expect(requireFinding('missing_in_processor', 'status_regressed').id).toBe('status_regressed');
+    expect(requireFinding('duplicate', 'stale_event_accepted').id).toBe('stale_event_accepted');
   });
 });

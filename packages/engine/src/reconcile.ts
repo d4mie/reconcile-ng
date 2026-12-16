@@ -119,6 +119,23 @@ export function resolveConfig(opts: ReconcileOptions): ResolvedConfig {
   };
 }
 
+/** Six hours: the torture chamber treats a signature that old as a replay, not a new payment. */
+const STALE_BOOKING_MS = 6 * HOUR_MS;
+
+function isHundredFold(a: Kobo, b: Kobo): boolean {
+  if (a === 0 || b === 0) return false;
+  return a === b * 100 || b === a * 100;
+}
+
+function amountSubtype(ordinary: string, expected: Kobo, actual: Kobo): string {
+  return isHundredFold(expected, actual) ? 'unit_confusion' : ordinary;
+}
+
+function amountMessage(ordinary: string, expected: Kobo, actual: Kobo): string {
+  if (!isHundredFold(expected, actual)) return ordinary;
+  return `${ordinary} The two amounts differ by exactly 100, which is kobo written as naira or the reverse.`;
+}
+
 const ref = {
   txn: (t: ProcessorTransaction | ProcessorTransfer): RecordRef => ({ source: 'processor', id: t.id, reference: t.reference, line: t.line }),
   bank: (b: BankLine): RecordRef => ({ source: 'bank', id: b.id, reference: b.reference, line: b.line }),
@@ -157,27 +174,31 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
   const intents = classifyJournals(input.journals, config.accounts);
 
   // 1a. Duplicate processor records: same reference reported twice as successful.
-  const uniqueTxns = dedupe(successful, (t) => normalizeReference(t.reference), (first, dup) =>
+  const uniqueTxns = dedupe(successful, (t) => normalizeReference(t.reference), (first, dup) => {
+    const stale = Math.abs(dup.paidAt - first.paidAt) >= STALE_BOOKING_MS;
     raise({
       type: 'duplicate',
-      subtype: 'duplicate_processor_record',
+      subtype: stale ? 'stale_event_accepted' : 'duplicate_processor_record',
       severity: 'medium',
       reference: dup.reference,
       date: dup.paidAt,
       amount: dup.amount,
       variance: 0,
-      message: `Processor export lists reference ${dup.reference} twice (lines ${first.line} and ${dup.line}). Only the first is used for matching.`,
+      message: stale
+        ? `Processor lists ${dup.reference} again ${Math.floor(Math.abs(dup.paidAt - first.paidAt) / HOUR_MS)}h after the first row. An old payment was booked as a new one. Only the first row is used for matching.`
+        : `Processor export lists reference ${dup.reference} twice (lines ${first.line} and ${dup.line}). Only the first is used for matching.`,
       records: [ref.txn(first), ref.txn(dup)],
-    }),
-  );
+    });
+  });
 
   // 1b. Double ledger credit: two collection journals for one payment reference.
   const collections = intents.filter((i): i is Extract<JournalIntent, { kind: 'collection' }> => i.kind === 'collection');
   const uniqueCollections = dedupe(collections, (c) => normalizeReference(c.journal.reference) || c.journal.id, (first, dup) => {
     const sameKey = first.journal.idempotencyKey && first.journal.idempotencyKey === dup.journal.idempotencyKey;
+    const stale = Math.abs(dup.journal.postedAt - first.journal.postedAt) >= STALE_BOOKING_MS;
     raise({
       type: 'duplicate',
-      subtype: 'double_ledger_credit',
+      subtype: stale ? 'stale_event_accepted' : 'double_ledger_credit',
       severity: 'high',
       reference: dup.journal.reference,
       date: dup.journal.postedAt,
@@ -213,17 +234,33 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
       records: [ref.txn(t), ref.journal(j)],
     });
     if (t.amount !== p.right.c.amount) {
+      const expected = p.right.c.amount;
+      const actual = t.amount;
+      const detail = `Processor charged ${formatNaira(actual)} for ${t.reference} but the ledger booked ${formatNaira(expected)}.`;
       raise({
         type: 'amount_mismatch',
-        subtype: 'processor_vs_ledger',
+        subtype: amountSubtype('processor_vs_ledger', expected, actual),
         severity: 'medium',
         reference: t.reference,
         date: t.paidAt,
-        amount: Math.abs(t.amount - p.right.c.amount),
-        expected: p.right.c.amount,
-        actual: t.amount,
-        variance: t.amount - p.right.c.amount,
-        message: `Processor charged ${formatNaira(t.amount)} for ${t.reference} but the ledger booked ${formatNaira(p.right.c.amount)}.`,
+        amount: Math.abs(actual - expected),
+        expected,
+        actual,
+        variance: actual - expected,
+        message: amountMessage(detail, expected, actual),
+        records: [ref.txn(t), ref.journal(j)],
+      });
+    } else if (j.postedAt - t.paidAt >= STALE_BOOKING_MS) {
+      const hours = Math.floor((j.postedAt - t.paidAt) / HOUR_MS);
+      raise({
+        type: 'duplicate',
+        subtype: 'stale_event_accepted',
+        severity: 'medium',
+        reference: t.reference,
+        date: j.postedAt,
+        amount: t.amount,
+        variance: 0,
+        message: `Payment ${t.reference} (${formatNaira(t.amount)}) was booked ${hours}h after it was paid. That is an old event accepted as a new payment.`,
         records: [ref.txn(t), ref.journal(j)],
       });
     }
@@ -261,6 +298,41 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
         ? `Ledger booked ${c.journal.reference} as paid (${formatNaira(c.amount)}) but the processor reports it as ${status}.`
         : `Ledger booked ${c.journal.reference} as paid (${formatNaira(c.amount)}) but the processor has no successful payment for it.`,
       records: status && other ? [ref.journal(c.journal), ref.txn(other)] : [ref.journal(c.journal)],
+    });
+  }
+
+  // A later pending or failed row after a success, with no ledger collection, means the order was unmarked paid.
+  const txnsByRef = new Map<string, ProcessorTransaction[]>();
+  for (const t of txns) {
+    const key = normalizeReference(t.reference);
+    if (!key) continue;
+    const list = txnsByRef.get(key);
+    if (list) list.push(t);
+    else txnsByRef.set(key, [t]);
+  }
+  for (const [key, rows] of txnsByRef) {
+    const successes = rows.filter((t) => t.status === 'success');
+    if (successes.length === 0) continue;
+    const latestSuccess = Math.max(...successes.map((t) => t.paidAt));
+    const downgrade = rows
+      .filter((t) => (t.status === 'pending' || t.status === 'failed' || t.status === 'abandoned') && t.paidAt > latestSuccess)
+      .sort((a, b) => b.paidAt - a.paidAt)[0];
+    if (!downgrade) continue;
+    const stillPaid = collections.some((c) => normalizeReference(c.journal.reference) === key);
+    if (stillPaid) continue;
+    const first = successes[0]!;
+    raise({
+      type: 'missing_in_processor',
+      subtype: 'status_regressed',
+      severity: 'high',
+      reference: first.reference,
+      date: downgrade.paidAt,
+      amount: first.amount,
+      expected: first.amount,
+      actual: 0,
+      variance: -first.amount,
+      message: `${capitalise(first.provider)} payment ${first.reference} (${formatNaira(first.amount)}) succeeded, then a later ${downgrade.status} row is what the books followed. The order is no longer marked paid.`,
+      records: [ref.txn(first), ref.txn(downgrade)],
     });
   }
 
@@ -394,7 +466,7 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
     } else if (first.credit > batch.net) {
       raise({
         type: 'amount_mismatch',
-        subtype: 'settlement_over',
+        subtype: amountSubtype('settlement_over', batch.net, first.credit),
         severity: 'medium',
         reference: batch.id,
         date: first.date,
@@ -402,7 +474,11 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
         expected: batch.net,
         actual: first.credit,
         variance: first.credit - batch.net,
-        message: `Bank received ${formatNaira(first.credit)} for ${kind} ${batch.id}, ${formatNaira(first.credit - batch.net)} more than the processor reports.`,
+        message: amountMessage(
+          `Bank received ${formatNaira(first.credit)} for ${kind} ${batch.id}, ${formatNaira(first.credit - batch.net)} more than the processor reports.`,
+          batch.net,
+          first.credit,
+        ),
         records: [ref.bank(first), ...batch.txns.map(ref.txn)],
       });
     }
@@ -442,7 +518,7 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
     if (p.left.b.credit !== p.right.r.amount) {
       raise({
         type: 'amount_mismatch',
-        subtype: 'bank_vs_ledger',
+        subtype: amountSubtype('bank_vs_ledger', p.right.r.amount, p.left.b.credit),
         severity: 'medium',
         reference: p.right.r.journal.reference,
         date: p.left.b.date,
@@ -450,7 +526,11 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
         expected: p.right.r.amount,
         actual: p.left.b.credit,
         variance: p.left.b.credit - p.right.r.amount,
-        message: `Bank received ${formatNaira(p.left.b.credit)} for ${p.right.r.journal.reference} but the ledger booked ${formatNaira(p.right.r.amount)}.`,
+        message: amountMessage(
+          `Bank received ${formatNaira(p.left.b.credit)} for ${p.right.r.journal.reference} but the ledger booked ${formatNaira(p.right.r.amount)}.`,
+          p.right.r.amount,
+          p.left.b.credit,
+        ),
         records: [ref.bank(p.left.b), ref.journal(p.right.r.journal)],
       });
     }
@@ -503,6 +583,7 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
 
   // 6. Transfers.
   reconcileTransfers(transfers, intents, config, matches, raise);
+  flagBankTransferReversals(input.bank, intents, usedBank, raise);
 
   const ordered = sortExceptions(exceptions);
   return {
@@ -516,6 +597,44 @@ export function reconcile(input: ReconcileInput, options: ReconcileOptions): Rec
     warnings,
     dropped: EMPTY_DROPPED,
   };
+}
+
+function flagBankTransferReversals(
+  bank: readonly BankLine[],
+  intents: readonly JournalIntent[],
+  usedBank: ReadonlySet<string>,
+  raise: (d: Draft) => void,
+) {
+  const payouts = intents.filter((i): i is Extract<JournalIntent, { kind: 'payout' }> => i.kind === 'payout' && !i.reversed);
+  const credits = bank.filter((b) => b.credit > 0 && !usedBank.has(b.id));
+  const claimed = new Set<string>();
+  for (const line of credits) {
+    const saysReversal = /\b(reversal|reversed|rvsl|refund)\b/i.test(line.narration);
+    const uniqueAmount = payouts.filter((payout) => !claimed.has(payout.journal.id) && payout.amount === line.credit).length === 1;
+    const chosen = payouts.filter((payout) => {
+      if (claimed.has(payout.journal.id) || line.credit !== payout.amount) return false;
+      const quoted =
+        narrationQuotes(line.narration, payout.journal.reference) ||
+        normalizeReference(line.reference) === normalizeReference(payout.journal.reference);
+      return quoted || (saysReversal && uniqueAmount);
+    });
+    if (chosen.length !== 1) continue;
+    const payout = chosen[0]!;
+    claimed.add(payout.journal.id);
+    raise({
+      type: 'stuck_transfer',
+      subtype: 'transfer_reversal_missing',
+      severity: 'high',
+      reference: payout.journal.reference,
+      date: line.date,
+      amount: line.credit,
+      expected: 0,
+      actual: line.credit,
+      variance: line.credit,
+      message: `The bank credited ${formatNaira(line.credit)} back for transfer ${payout.journal.reference}, but ledger payout ${payout.journal.id} still shows the money gone.`,
+      records: [ref.bank(line), ref.journal(payout.journal)],
+    });
+  }
 }
 
 function reconcileTransfers(
@@ -556,21 +675,23 @@ function reconcileTransfers(
     }
 
     if (t.status === 'failed' || t.status === 'reversed') {
-      if (payout && !payout.reversed && ageHours >= review) {
+      if (payout && !payout.reversed && (t.status === 'reversed' || ageHours >= review)) {
+        const reversal = t.status === 'reversed';
         const escalated = ageHours >= escalate;
         raise({
           type: 'stuck_transfer',
-          subtype: 'failed_not_reversed_in_ledger',
-          severity: escalated ? 'high' : 'medium',
+          subtype: reversal ? 'transfer_reversal_missing' : 'failed_not_reversed_in_ledger',
+          severity: escalated || reversal ? 'high' : 'medium',
           reference: t.reference,
           date: t.createdAt,
           amount: t.amount,
           expected: t.amount,
           actual: 0,
           variance: t.amount,
-          message:
-            `Transfer ${t.reference} ${t.status} ${ageHours}h ago but the ledger debit ${payout.journal.id} was never reversed. ` +
-            `The customer may be owed ${formatNaira(t.amount)}; reversal windows are configurable (currently ${review}h/${escalate}h).`,
+          message: reversal
+            ? `Transfer ${t.reference} (${formatNaira(t.amount)}) was reversed by the processor but ledger payout ${payout.journal.id} still shows the money gone.`
+            : `Transfer ${t.reference} ${t.status} ${ageHours}h ago but the ledger debit ${payout.journal.id} was never reversed. ` +
+              `The customer may be owed ${formatNaira(t.amount)}; reversal windows are configurable (currently ${review}h/${escalate}h).`,
           records,
         });
       } else if (payout) {
@@ -599,7 +720,7 @@ function reconcileTransfers(
         if (payout.amount !== t.amount) {
           raise({
             type: 'amount_mismatch',
-            subtype: 'transfer_vs_ledger',
+            subtype: amountSubtype('transfer_vs_ledger', payout.amount, t.amount),
             severity: 'medium',
             reference: t.reference,
             date: t.createdAt,
@@ -607,7 +728,11 @@ function reconcileTransfers(
             expected: payout.amount,
             actual: t.amount,
             variance: payout.amount - t.amount,
-            message: `Transfer ${t.reference} sent ${formatNaira(t.amount)} but the ledger paid out ${formatNaira(payout.amount)}.`,
+            message: amountMessage(
+              `Transfer ${t.reference} sent ${formatNaira(t.amount)} but the ledger paid out ${formatNaira(payout.amount)}.`,
+              payout.amount,
+              t.amount,
+            ),
             records,
           });
         }

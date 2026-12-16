@@ -100,7 +100,21 @@ Matching runs in stages, each one-to-one:
 6. **Bank ↔ ledger.** Remaining bank credits are matched, with the same two passes, to ledger entries that debit a bank account directly (e.g. invoices paid by transfer).
 7. **Transfers.** Processor transfers are aged against `asOf`. Pending past 24h is flagged for review, past 48h it is escalated, and a failed transfer whose ledger debit was never reversed is flagged. Successful transfers must have a ledger payout, and vice versa.
 
-The ledger side is a double-entry journal. See [docs/ledger-model.md](docs/ledger-model.md). Each finding names the [Webhook Torture Chamber](https://github.com/d4mie/webhook-torture-chamber) scenario that would have caught it before launch. The shared map is [packages/engine/src/findings/scenario-map.json](packages/engine/src/findings/scenario-map.json). The web demo and `reconcile-ng --plain --lang pcm` also print a shop-owner summary in English, Nigerian Pidgin, Yoruba, Hausa or Igbo. English is the source of truth. The other four are first drafts and need a native speaker. A copy button puts a short WhatsApp text on the clipboard.
+The ledger side is a double-entry journal. See [docs/ledger-model.md](docs/ledger-model.md). Each finding names the [Webhook Torture Chamber](https://github.com/d4mie/webhook-torture-chamber) scenario that would have caught it before launch. The shared map is [packages/engine/src/findings/scenario-map.json](packages/engine/src/findings/scenario-map.json). It uses the finding ids from [webhook-torture-chamber `scenarios.json`](https://github.com/d4mie/webhook-torture-chamber/blob/main/scenarios.json).
+
+These seven are detected from the processor export, the bank statement, or the ledger:
+
+| Finding | What the books show |
+| --- | --- |
+| `refund_not_reflected` | The processor refunded the charge and the order is still marked paid. |
+| `transfer_reversal_missing` | A payout was reversed, or the bank credited it back, and the ledger still shows the money gone. |
+| `stale_event_accepted` | The same payment was booked again at least six hours later, or the ledger posted it at least six hours after it was paid. |
+| `unit_confusion` | The two amounts for one payment differ by exactly 100. This is also an amount mismatch. |
+| `status_regressed` | A successful payment has a later pending or failed row, and the order is no longer marked paid. |
+
+`malformed_accepted` and `non_financial_posted` stay in the map as test-only. A CSV export does not contain the raw webhook body, and it does not contain event types that are not payments, so those two cannot be detected here without inventing a signal. The scenarios that cover them are `malformed-body` and `unknown-event`.
+
+The web demo and `reconcile-ng --plain --lang pcm` also print a shop-owner summary in English, Nigerian Pidgin, Yoruba, Hausa or Igbo. English is the source of truth. The other four are first drafts and need a native speaker. A copy button puts a short WhatsApp text on the clipboard.
 
 ## Fees, timelines and other careful wording
 

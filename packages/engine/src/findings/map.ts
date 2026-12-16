@@ -63,3 +63,8 @@ export function requireFinding(type: ExceptionType, subtype: string | null): Fin
 }
 
 export const SISTER_SCENARIO_IDS = Object.keys(map.scenarios);
+
+export const MAP_FINDING_IDS = Object.keys(map.findings);
+
+/** Findings the books cannot show. They stay in the map so the torture chamber can point at them. */
+export const TEST_ONLY_FINDING_IDS = MAP_FINDING_IDS.filter((id) => map.findings[id as keyof typeof map.findings].detectable === false);
