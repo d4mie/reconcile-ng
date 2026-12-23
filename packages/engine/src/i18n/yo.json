@@ -53,5 +53,22 @@
   "issue.non_financial_posted": "Ohun tí kì í ṣe ìsan yí {amount} padà lórí {reference}.",
   "next.non_financial_posted": "Jẹ́wọ́ ìṣẹ̀lẹ̀ tí o kò mọ̀, má sì jẹ́ kí ó yí ìdíwọ̀n owó padà.",
   "issue.status_regressed": "{reference} ti yọrí tẹ́lẹ̀, lẹ́yìn náà ìmúdójúìwọ̀n kan sàmì rẹ̀ gẹ́gẹ́ bí èyí tí a kò san ({amount}).",
-  "next.status_regressed": "Má jẹ́ kí ìṣẹ̀lẹ̀ tí ó ń dúró tàbí tí ó kùnà lẹ́yìn náà dá òdì tí ó ti yọrí padà."
+  "next.status_regressed": "Má jẹ́ kí ìṣẹ̀lẹ̀ tí ó ń dúró tàbí tí ó kùnà lẹ́yìn náà dá òdì tí ó ti yọrí padà.",
+  "staff.headline.clear": "Àwọn ìbéèrè òṣìṣẹ́ àti ìwé báńkì bá ara wọn mu fún {period}.",
+  "staff.headline.look": "{count} ọ̀ràn ìnáwó òṣìṣẹ́ nílò àyẹ̀wò nínú {period}. Àwọn ìbéèrè ga ju báńkì lọ ní {amount}.",
+  "staff.headline.issues": "{count} ọ̀ràn ìnáwó òṣìṣẹ́ nílò àyẹ̀wò nínú {period}.",
+  "staff.reference.unknown": "ìbéèrè yìí",
+  "staff.person.unknown": "Òṣìṣẹ́ kan",
+  "staff.issue.missing_receipt": "{staff} béèrè {amount} fún {reference} láìsí ìwé-ẹ̀rí.",
+  "staff.next.missing_receipt": "Béèrè ìwé-ẹ̀rí kí o tó gba ìbéèrè yìí.",
+  "staff.issue.duplicate_claim": "{staff} béèrè {reference} ju ẹ̀ẹ̀kan lọ ({amount}).",
+  "staff.next.duplicate_claim": "San ìnáwó yìí lẹ́ẹ̀kan. Pa ìbéèrè àkọ́kọ́ mọ́, kí o sì yọ èkejì kúrò.",
+  "staff.issue.amount_mismatch": "Ìbéèrè {reference} yàtọ̀ sí ohun tí ó jáde ní báńkì ní {amount}.",
+  "staff.next.amount_mismatch": "Yẹ ìwé-ẹ̀rí àti ìlà báńkì wò, kí o sì tún ìbéèrè ṣe tàbí gba ìyàtọ̀ padà.",
+  "staff.issue.claim_not_in_bank": "{staff} béèrè {amount} fún {reference}, ṣùgbọ́n owó náà kò jáde ní báńkì.",
+  "staff.next.claim_not_in_bank": "Má ṣe ka ìbéèrè yìí sí èyí tí a ti san títí o fi rí ìyọkúrò náà lórí ìwé báńkì.",
+  "staff.issue.bank_debit_no_claim": "Báńkì san {amount} fún {reference}, kò sì sí ìbéèrè òṣìṣẹ́ tí ó bá a mu.",
+  "staff.next.bank_debit_no_claim": "Béèrè ìbéèrè àti ìwé-ẹ̀rí, tàbí jẹ́rìísí pé ìyọkúrò yìí kì í ṣe ìnáwó òṣìṣẹ́.",
+  "staff.issue.over_limit": "{staff} béèrè {amount} ju òpin ìnáwó lọ.",
+  "staff.next.over_limit": "Yẹ àwọn ìbéèrè òṣìṣẹ́ yìí wò kí o tó gba ìnáwó sí i."
 }

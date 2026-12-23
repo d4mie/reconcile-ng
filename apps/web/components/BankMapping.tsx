@@ -24,11 +24,12 @@ interface Props {
   onApply: (m: ColumnMapping<BankField>) => void;
   onCancel: () => void;
   error: string | null;
+  side?: 'in' | 'out';
 }
 
-export function BankMapping({ fileName, headers, preview, initial, onApply, onCancel, error }: Props) {
+export function BankMapping({ fileName, headers, preview, initial, onApply, onCancel, error, side = 'in' }: Props) {
   const [mapping, setMapping] = useState<ColumnMapping<BankField>>(initial);
-  const missing = missingBankFields(mapping);
+  const missing = missingBankFields(mapping, side);
 
   return (
     <section className="panel m-glass m-sheen reveal" aria-labelledby="map-title">
@@ -36,8 +37,8 @@ export function BankMapping({ fileName, headers, preview, initial, onApply, onCa
         <p className="eyebrow">Step 2 of 3 · Column mapping</p>
         <h2 id="map-title">Map your bank columns</h2>
         <p className="muted">
-          We did not recognise the layout of <strong className="text">{fileName}</strong>. Tell us which column is which. You need a date, a narration and either a credit column
-          or a single amount column.
+          We did not recognise the layout of <strong className="text">{fileName}</strong>. Tell us which column is which. You need a date, a narration and either a{' '}
+          {side === 'out' ? 'debit (money out)' : 'credit'} column or a single amount column.
         </p>
       </div>
 
@@ -101,7 +102,7 @@ export function BankMapping({ fileName, headers, preview, initial, onApply, onCa
           Back
         </button>
         <button className="btn btn-primary btn-lg press" disabled={missing.length > 0} onClick={() => onApply(mapping)}>
-          Apply mapping and reconcile
+          {side === 'out' ? 'Apply mapping and check spending' : 'Apply mapping and reconcile'}
           <ArrowRight aria-hidden size={18} />
         </button>
       </div>

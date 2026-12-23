@@ -70,6 +70,18 @@ describe('cli', () => {
     expect(() => parseBankMap('date')).toThrow();
   });
 
+  it('runs the staff spending check on the sample files', async () => {
+    const io = capture();
+    const code = await main(
+      ['--staff-check', '--claims', s('staff-claims.csv'), '--bank', s('staff-bank-statement.csv'), '--limit', '50000', '--fail-on-exceptions'],
+      io,
+    );
+    expect(code).toBe(1);
+    expect(io.out).toMatch(/No receipt\s+1/);
+    expect(io.out).toMatch(/Over spending limit\s+1/);
+    expect(await main(['--staff-check', '--bank', s('staff-bank-statement.csv')], capture())).toBe(2);
+  });
+
   it('prints a Pidgin WhatsApp summary when asked', async () => {
     const io = capture();
     expect(await main([...base, '--plain', '--lang', 'pcm'], io)).toBe(0);

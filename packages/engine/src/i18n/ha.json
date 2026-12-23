@@ -53,5 +53,22 @@
   "issue.non_financial_posted": "Abu da ba biya ba ya motsa {amount} a kan {reference}.",
   "next.non_financial_posted": "Yarda da abin da ba ka sani ba, kada ka bar shi ya canza ma'auni.",
   "issue.status_regressed": "{reference} ya yi nasara, sannan sabuntawa ta baya ta nuna ba a biya ba ({amount}).",
-  "next.status_regressed": "Kada ka bar abin da ya zo daga baya na jira ko gazawa ya mayar da oda mai nasara baya."
+  "next.status_regressed": "Kada ka bar abin da ya zo daga baya na jira ko gazawa ya mayar da oda mai nasara baya.",
+  "staff.headline.clear": "Da'awar ma'aikata da bayanin banki sun dace a {period}.",
+  "staff.headline.look": "Abubuwa {count} na kashe kuɗin ma'aikata suna buƙatar duba a {period}. Da'awar ta fi abin da banki ya nuna da {amount}.",
+  "staff.headline.issues": "Abubuwa {count} na kashe kuɗin ma'aikata suna buƙatar duba a {period}.",
+  "staff.reference.unknown": "wannan da'awar",
+  "staff.person.unknown": "Wani ma'aikaci",
+  "staff.issue.missing_receipt": "{staff} ya yi da'awar {amount} don {reference} ba tare da rasit ba.",
+  "staff.next.missing_receipt": "Nemi rasit kafin ka karɓi wannan da'awar.",
+  "staff.issue.duplicate_claim": "{staff} ya yi da'awar {reference} fiye da sau ɗaya ({amount}).",
+  "staff.next.duplicate_claim": "Biya wannan kashe kuɗi sau ɗaya. Ajiye da'awar farko ka cire maimaitawa.",
+  "staff.issue.amount_mismatch": "Da'awar {reference} ta bambanta da abin da ya fita banki da {amount}.",
+  "staff.next.amount_mismatch": "Duba rasit da layin banki, sannan ka gyara da'awar ko ka karɓi bambancin.",
+  "staff.issue.claim_not_in_bank": "{staff} ya yi da'awar {amount} don {reference}, amma kuɗin bai fita banki ba.",
+  "staff.next.claim_not_in_bank": "Kada ka ɗauki wannan da'awar a matsayin an biya har sai ka ga cirewa a bayanin banki.",
+  "staff.issue.bank_debit_no_claim": "Banki ya biya {amount} don {reference}, kuma babu da'awar ma'aikaci da ta dace.",
+  "staff.next.bank_debit_no_claim": "Nemi da'awa da rasit, ko ka tabbatar cirewar ba kashe kuɗin ma'aikata ba ce.",
+  "staff.issue.over_limit": "{staff} ya yi da'awar {amount} sama da iyakar kashe kuɗi.",
+  "staff.next.over_limit": "Duba da'awar wannan ma'aikaci kafin ka amince da ƙarin kashe kuɗi."
 }

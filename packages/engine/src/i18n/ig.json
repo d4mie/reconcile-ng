@@ -53,5 +53,22 @@
   "issue.non_financial_posted": "Ihe na-abụghị ụgwọ kwagara {amount} na {reference}.",
   "next.non_financial_posted": "Nabata ihe ị na-amaghị, hapụkwa ka ọ gbanwee ego.",
   "issue.status_regressed": "{reference} mezuru, mgbe ahụ mmelite mechara kaa ya na akwụghị ya ({amount}).",
-  "next.status_regressed": "Ekwela ka ihe na-echere ma ọ bụ dara ada mechara weghachi order mezuru azụ."
+  "next.status_regressed": "Ekwela ka ihe na-echere ma ọ bụ dara ada mechara weghachi order mezuru azụ.",
+  "staff.headline.clear": "Nkwupụta ndị ọrụ na akụkọ ụlọ akụ kwekọrọ maka {period}.",
+  "staff.headline.look": "Ihe {count} nke mmefu ndị ọrụ chọrọ ile anya na {period}. Nkwupụta karịrị ihe ụlọ akụ gosiri site na {amount}.",
+  "staff.headline.issues": "Ihe {count} nke mmefu ndị ọrụ chọrọ ile anya na {period}.",
+  "staff.reference.unknown": "nkwupụta a",
+  "staff.person.unknown": "Onye ọrụ",
+  "staff.issue.missing_receipt": "{staff} kwuru {amount} maka {reference} na-enweghị nnata.",
+  "staff.next.missing_receipt": "Rịọ nnata tupu ị nabata nkwupụta a.",
+  "staff.issue.duplicate_claim": "{staff} kwuru {reference} karịa otu ugboro ({amount}).",
+  "staff.next.duplicate_claim": "Kwụọ mmefu a otu ugboro. Debe nkwupụta mbụ, wepụ nke ugboro abụọ.",
+  "staff.issue.amount_mismatch": "Nkwupụta {reference} dị iche na ihe si n'ụlọ akụ pụọ site na {amount}.",
+  "staff.next.amount_mismatch": "Lee nnata na ahịrị ụlọ akụ, wee dozie nkwupụta ma ọ bụ nwetaghachi ihe dị iche.",
+  "staff.issue.claim_not_in_bank": "{staff} kwuru {amount} maka {reference}, mana ego ahụ esighị n'ụlọ akụ pụọ.",
+  "staff.next.claim_not_in_bank": "Ewelakwala nkwupụta a dị ka akwụgoro ya ruo mgbe ị hụrụ mwepụ n'akụkọ ụlọ akụ.",
+  "staff.issue.bank_debit_no_claim": "Ụlọ akụ kwụrụ {amount} maka {reference}, ọ dịghị nkwupụta onye ọrụ dakọtara ya.",
+  "staff.next.bank_debit_no_claim": "Rịọ nkwupụta na nnata, ma ọ bụ kwenye na mwepụ a abụghị mmefu ndị ọrụ.",
+  "staff.issue.over_limit": "{staff} kwuru {amount} karịa oke mmefu.",
+  "staff.next.over_limit": "Lee nkwupụta onye ọrụ a tupu ị kwenye mmefu ọzọ."
 }

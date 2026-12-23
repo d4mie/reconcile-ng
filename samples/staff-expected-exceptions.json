@@ -1,0 +1,36 @@
+{
+  "synthetic": true,
+  "spendingLimitNgn": 50000,
+  "exceptions": [
+    {
+      "type": "missing_receipt",
+      "reference": "EXP-102",
+      "note": "Tunde Bakare claimed lunch with no receipt"
+    },
+    {
+      "type": "duplicate_claim",
+      "reference": "EXP-103",
+      "note": "Funmi Adeyemi claimed packaging supplies twice"
+    },
+    {
+      "type": "amount_mismatch",
+      "reference": "EXP-104",
+      "note": "Claimed NGN 8,000; bank paid NGN 8,500"
+    },
+    {
+      "type": "claim_not_in_bank",
+      "reference": "EXP-105",
+      "note": "Hotel claim never left the bank"
+    },
+    {
+      "type": "bank_debit_no_claim",
+      "reference": "NIP3006",
+      "note": "Bank paid Tunde Bakare EXP-199 with no claim"
+    },
+    {
+      "type": "over_limit",
+      "reference": "Funmi Adeyemi",
+      "note": "Funmi claimed NGN 64,000 against a NGN 50,000 limit"
+    }
+  ]
+}

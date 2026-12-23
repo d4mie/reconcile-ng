@@ -52,5 +52,22 @@
   "issue.non_financial_posted": "Something that is not a payment moved {amount} on {reference}.",
   "next.non_financial_posted": "Acknowledge events you do not recognise, and do not let them change a balance.",
   "issue.status_regressed": "{reference} had already succeeded, then a later update marked it unpaid ({amount}).",
-  "next.status_regressed": "Do not let a later pending or failed event move a successful order backwards."
+  "next.status_regressed": "Do not let a later pending or failed event move a successful order backwards.",
+  "staff.headline.clear": "Staff claims and the bank statement agree for {period}.",
+  "staff.headline.look": "{count} staff spending issues need a look in {period}. Claims sit {amount} above what the bank shows.",
+  "staff.headline.issues": "{count} staff spending issues need a look in {period}.",
+  "staff.reference.unknown": "this claim",
+  "staff.person.unknown": "A staff member",
+  "staff.issue.missing_receipt": "{staff} claimed {amount} for {reference} with no receipt.",
+  "staff.next.missing_receipt": "Ask for the receipt before you accept this claim.",
+  "staff.issue.duplicate_claim": "{staff} claimed {reference} more than once ({amount}).",
+  "staff.next.duplicate_claim": "Pay this expense once. Keep the first claim and drop the repeat.",
+  "staff.issue.amount_mismatch": "The claim {reference} is {amount} apart from what left the bank.",
+  "staff.next.amount_mismatch": "Check the receipt and the bank line, then correct the claim or recover the difference.",
+  "staff.issue.claim_not_in_bank": "{staff} claimed {amount} for {reference}, but that money did not leave the bank.",
+  "staff.next.claim_not_in_bank": "Do not treat this claim as paid until you can see the debit on the statement.",
+  "staff.issue.bank_debit_no_claim": "The bank paid {amount} for {reference}, and no staff claim matches it.",
+  "staff.next.bank_debit_no_claim": "Ask for a claim and a receipt, or confirm this debit was not staff spending.",
+  "staff.issue.over_limit": "{staff} claimed {amount} over the spending limit.",
+  "staff.next.over_limit": "Review this staff member's claims before you approve more spending."
 }

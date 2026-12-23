@@ -65,15 +65,19 @@ function allAliases(): FieldAliases<BankField> {
   return merged;
 }
 
-export function missingBankFields(mapping: ColumnMapping<BankField>): string[] {
+export function missingBankFields(mapping: ColumnMapping<BankField>, side: 'in' | 'out' = 'in'): string[] {
   const missing: string[] = [];
   if (!mapping.date) missing.push('date');
   if (!mapping.narration) missing.push('narration');
-  if (!mapping.credit && !mapping.amount) missing.push('credit (or amount)');
+  if (side === 'out') {
+    if (!mapping.debit && !mapping.amount) missing.push('debit (or amount)');
+  } else if (!mapping.credit && !mapping.amount) {
+    missing.push('credit (or amount)');
+  }
   return missing;
 }
 
-export function detectBankLayout(headers: readonly string[], mapping?: ColumnMapping<BankField>): BankLayoutDetection {
+export function detectBankLayout(headers: readonly string[], mapping?: ColumnMapping<BankField>, side: 'in' | 'out' = 'in'): BankLayoutDetection {
   const norm = new Set(headers.map(normalizeHeader));
   let preset: BankPreset | null = null;
   let bestScore = 0;
@@ -87,7 +91,7 @@ export function detectBankLayout(headers: readonly string[], mapping?: ColumnMap
   }
   const importer = matchImporter(headers, BANK_IMPORTERS);
   const m = { ...autoMap(headers, allAliases()), ...mapping };
-  const missing = missingBankFields(m);
+  const missing = missingBankFields(m, side);
   return { preset, importer, mapping: m, missing, ok: missing.length === 0, expected: describeExpected(BANK_IMPORTERS) };
 }
 
@@ -95,6 +99,8 @@ export interface BankParseOptions {
   mapping?: ColumnMapping<BankField>;
   bankName?: string;
   dayFirst?: boolean;
+  /** Money-in needs a credit column. Staff spending needs a debit column. */
+  side?: 'in' | 'out';
 }
 
 export interface BankParseResult {
@@ -111,17 +117,20 @@ export function readBankTable(text: string): Table {
 export function parseBankCsv(text: string, opts: BankParseOptions = {}): BankParseResult {
   if (text.trim() === '') {
     const table = readTable('');
-    const layout = detectBankLayout(table.headers, opts.mapping);
+    const layout = detectBankLayout(table.headers, opts.mapping, opts.side);
     return { layout: { ...layout, ok: false }, lines: [], issues: [{ line: null, message: 'This file is empty. Nothing was imported.' }], table };
   }
   const table = readBankTable(text);
-  const layout = detectBankLayout(table.headers, opts.mapping);
+  const layout = detectBankLayout(table.headers, opts.mapping, opts.side);
   const issues: ParseIssue[] = [];
   if (!layout.ok) {
     const found = table.headers.filter((h) => h.trim() !== '').join(', ') || '(none)';
     issues.push({
       line: null,
-      message: `Bank statement needs column mapping for: ${layout.missing.join(', ')}. Found columns: ${found}. Expected one of: ${layout.expected}`,
+      message:
+        opts.side === 'out'
+          ? `Bank statement needs column mapping for: ${layout.missing.join(', ')}. Found columns: ${found}. Staff spending needs a date, a narration and a debit (money out) column.`
+          : `Bank statement needs column mapping for: ${layout.missing.join(', ')}. Found columns: ${found}. Expected one of: ${layout.expected}`,
     });
     return { layout, lines: [], issues, table };
   }

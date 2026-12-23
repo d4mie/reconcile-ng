@@ -50,6 +50,21 @@ jobs:
             if (JSON.stringify(got) !== JSON.stringify(want)) { console.error({ got, want }); process.exit(1); }
             console.log("CLI flagged all", got.length, "planted exceptions");
           '
+      - name: Staff spending sample
+        run: |
+          set +e
+          npx reconcile-ng --staff-check --claims samples/staff-claims.csv --bank samples/staff-bank-statement.csv --limit 50000 --out staff.json --fail-on-exceptions
+          code=$?
+          set -e
+          test "$code" -eq 1 || { echo "expected exit code 1 (staff issues found), got $code"; exit 1; }
+          node -e '
+            const r = require("./staff.json");
+            const k = require("./samples/staff-expected-exceptions.json");
+            const got = r.issues.map(e => [e.type, e.reference].join("|")).sort();
+            const want = k.exceptions.map(e => [e.type, e.reference].join("|")).sort();
+            if (JSON.stringify(got) !== JSON.stringify(want)) { console.error({ got, want }); process.exit(1); }
+            console.log("CLI flagged all", got.length, "planted staff issues");
+          '
       - name: Build web app
         run: npm run build -w @reconcile-ng/web
 
