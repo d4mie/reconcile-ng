@@ -112,6 +112,18 @@ test('dark by default; the light theme toggle persists across reloads', async ({
   }
 });
 
+test('staff spending sample flags every planted issue', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('try-staff-sample').click();
+  const report = page.getByTestId('staff-report');
+  await expect(report).toBeVisible();
+  await expect(report.getByText('Synthetic sample data')).toBeVisible();
+  for (const label of ['No receipt', 'Duplicate claim', 'Amount mismatch', 'Claim not in bank', 'Bank debit with no claim', 'Over spending limit']) {
+    await expect(report.locator('.bucket', { hasText: label }).locator('.bucket-count'), label).toHaveText('1');
+  }
+  await expect(report.locator('table.exceptions tbody tr')).toHaveCount(6);
+});
+
 test('mobile layout turns the exceptions table into cards', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   const page = await context.newPage();

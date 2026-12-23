@@ -22,3 +22,7 @@ export * from './adapters/table';
 export * from './adapters/processor';
 export * from './adapters/bank';
 export * from './adapters/ledger';
+export * from './adapters/claims';
+export * from './staff';
+export * from './staff-files';
+export * from './staff-plain';

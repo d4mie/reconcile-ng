@@ -3,11 +3,13 @@ import {
   parseDate,
   readBankTable,
   reconcileFiles,
+  staffCheckFiles,
   type BankField,
   type BankLayoutDetection,
   type ColumnMapping,
   type InputFile,
   type ReconcileReport,
+  type StaffCheckReport,
 } from '@reconcile-ng/engine';
 
 export interface Inputs {
@@ -16,11 +18,22 @@ export interface Inputs {
   ledger: InputFile | null;
 }
 
+export interface StaffInputs {
+  claims: InputFile | null;
+  bank: InputFile | null;
+  spendingLimit: string;
+}
+
 export const SAMPLE_AS_OF = '2026-11-07T18:00';
+export const SAMPLE_STAFF_LIMIT = '50000';
 export const SAMPLE_FILES = {
   processor: ['paystack-transactions.csv', 'paystack-transfers.csv'],
   bank: 'gtb-statement.csv',
   ledger: 'ledger-journal.csv',
+};
+export const SAMPLE_STAFF_FILES = {
+  claims: 'staff-claims.csv',
+  bank: 'staff-bank-statement.csv',
 };
 
 export function readFile(file: File): Promise<InputFile> {
@@ -37,14 +50,28 @@ export async function loadSamples(basePath = '', variant: 'standard' | 'unknown-
   return { processor, bank, ledger };
 }
 
-export function inspectBank(bank: InputFile, mapping?: ColumnMapping<BankField>): { headers: string[]; preview: string[][]; layout: BankLayoutDetection } {
+export async function loadStaffSamples(basePath = ''): Promise<StaffInputs> {
+  const get = async (name: string): Promise<InputFile> => {
+    const res = await fetch(`${basePath}/samples/${name}`);
+    if (!res.ok) throw new Error(`Could not load sample ${name}`);
+    return { name, text: await res.text() };
+  };
+  const [claims, bank] = await Promise.all([get(SAMPLE_STAFF_FILES.claims), get(SAMPLE_STAFF_FILES.bank)]);
+  return { claims, bank, spendingLimit: SAMPLE_STAFF_LIMIT };
+}
+
+export function inspectBank(bank: InputFile, mapping?: ColumnMapping<BankField>, side: 'in' | 'out' = 'in'): { headers: string[]; preview: string[][]; layout: BankLayoutDetection } {
   const table = readBankTable(bank.text);
-  return { headers: table.headers, preview: table.rows.slice(0, 3), layout: detectBankLayout(table.headers, mapping) };
+  return { headers: table.headers, preview: table.rows.slice(0, 3), layout: detectBankLayout(table.headers, mapping, side) };
 }
 
 /** datetime-local value (no offset) is interpreted as West Africa Time by the engine. */
 export function run(inputs: Required<{ [K in keyof Inputs]: NonNullable<Inputs[K]> }>, asOfLocal: string, bankMapping?: ColumnMapping<BankField>): ReconcileReport {
   return reconcileFiles({ ...inputs, bankMapping }, { asOf: parseDate(asOfLocal) });
+}
+
+export function runStaff(inputs: { claims: InputFile; bank: InputFile; spendingLimit: string }, bankMapping?: ColumnMapping<BankField>): StaffCheckReport {
+  return staffCheckFiles({ claims: inputs.claims, bank: inputs.bank, bankMapping, spendingLimit: inputs.spendingLimit });
 }
 
 export function nowLocalInput(): string {

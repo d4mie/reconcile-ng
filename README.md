@@ -1,6 +1,6 @@
 # Reconcile NG
 
-Reconcile Nigerian payment processor settlements, bank statements and ledgers.
+Reconcile Nigerian payment processor settlements, bank statements and ledgers. Also check staff spending against the bank.
 
 **Live demo: https://d4mie.github.io/reconcile-ng/** (click "Try with sample data"; everything runs in your browser). Your files never leave this device. There is no upload and no analytics. Reconcile NG flags missing, duplicate, fee-mismatched, short-settled and stuck transactions.
 
@@ -31,6 +31,8 @@ They drift. Webhooks get replayed and book a payment twice. A settlement lands s
 
 Every exception carries the expected amount, actual amount, a signed variance (cash minus books, so negative means money is missing), and the source file line numbers. The summary totals each bucket and the net variance in ₦. Exceptions export to CSV and the full report to JSON.
 
+**Staff spending check.** Add a bank statement and a staff claims list. Reconcile NG flags claims with no receipt, the same expense claimed twice, claim amounts that do not match the bank debit, claims with no bank debit, staff-looking bank debits with no claim, and a staff member over an optional spending limit. Salary, rent, bank charges and the ₦50 levy are left out. If you set no limit, that last check is skipped.
+
 ## Quickstart
 
 Requires Node 20+.
@@ -51,6 +53,13 @@ npx reconcile-ng \
   --ledger samples/ledger-journal.csv \
   --as-of 2026-11-07T18:00:00+01:00 \
   --out report.json
+
+# Staff spending check
+npx reconcile-ng --staff-check \
+  --claims samples/staff-claims.csv \
+  --bank samples/staff-bank-statement.csv \
+  --limit 50000 \
+  --out staff.json
 ```
 
 Useful CLI flags: `--out report.csv` (exceptions only), `--fees my-fees.json`, `--bank-map "date=Txn Day,narration=Info,credit=Inflow,debit=Outflow"` for unknown bank layouts, `--review-hours` / `--escalate-hours`, and `--fail-on-exceptions` to use it in a cron job or CI. Run `npx reconcile-ng --help` for the rest.
@@ -179,7 +188,7 @@ docs/             ledger model, fee schedule, screenshots
 
 ## Roadmap
 
-- Match ledger settlement journals (Dr bank / Cr clearing) to bank credits, and reconcile bank debits.
+- Match ledger settlement journals (Dr bank / Cr clearing) to bank credits.
 - Real Flutterwave and Monnify sample exports once layouts are confirmed against live dashboards.
 - Shared `naira-ledger` package and Postgres schema with Webhook Torture Chamber.
 - Optional saved runs (local IndexedDB first; a database only if multi-user is needed).

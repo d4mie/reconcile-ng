@@ -53,5 +53,22 @@
   "issue.non_financial_posted": "Something wey no be payment move {amount} for {reference}.",
   "next.non_financial_posted": "Acknowledge event wey you no know, and no let am change balance.",
   "issue.status_regressed": "{reference} don succeed before, then later update mark am as unpaid ({amount}).",
-  "next.status_regressed": "No let later pending or failed event push successful order go back."
+  "next.status_regressed": "No let later pending or failed event push successful order go back.",
+  "staff.headline.clear": "Staff claim and bank statement gree for {period}.",
+  "staff.headline.look": "{count} staff spending matter need check for {period}. Claim pass wetin bank show by {amount}.",
+  "staff.headline.issues": "{count} staff spending matter need check for {period}.",
+  "staff.reference.unknown": "dis claim",
+  "staff.person.unknown": "One staff",
+  "staff.issue.missing_receipt": "{staff} claim {amount} for {reference} but no receipt dey.",
+  "staff.next.missing_receipt": "Ask for the receipt before you accept dis claim.",
+  "staff.issue.duplicate_claim": "{staff} claim {reference} more than once ({amount}).",
+  "staff.next.duplicate_claim": "Pay dis expense once. Keep the first claim, drop the repeat.",
+  "staff.issue.amount_mismatch": "Claim {reference} dey {amount} different from wetin comot for bank.",
+  "staff.next.amount_mismatch": "Check the receipt and the bank line, then correct the claim or collect the difference.",
+  "staff.issue.claim_not_in_bank": "{staff} claim {amount} for {reference}, but that money no comot from bank.",
+  "staff.next.claim_not_in_bank": "No treat dis claim as paid until you see the debit for the statement.",
+  "staff.issue.bank_debit_no_claim": "Bank pay {amount} for {reference}, and no staff claim match am.",
+  "staff.next.bank_debit_no_claim": "Ask for claim and receipt, or confirm say dis debit no be staff spending.",
+  "staff.issue.over_limit": "{staff} claim {amount} pass the spending limit.",
+  "staff.next.over_limit": "Check dis staff claims before you approve more spending."
 }

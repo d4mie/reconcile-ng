@@ -12,12 +12,19 @@ import {
   isLanguage,
   parseDate,
   plainReport,
+  plainStaffReport,
   reconcileFiles,
   reportToJson,
+  staffCheckFiles,
+  staffIssuesToCsv,
+  staffReportToJson,
   validateFeeSchedule,
+  STAFF_ISSUE_LABELS,
+  STAFF_ISSUE_TYPES,
   type BankField,
   type ColumnMapping,
   type ReconcileReport,
+  type StaffCheckReport,
 } from '@reconcile-ng/engine';
 
 const HELP = `reconcile-ng ${ENGINE_VERSION}
@@ -25,11 +32,15 @@ Reconcile a payment processor export, a bank statement and a ledger. Runs locall
 
 Usage:
   reconcile-ng --processor paystack.csv --bank gtb.csv --ledger ledger.csv --out report.json
+  reconcile-ng --staff-check --claims claims.csv --bank gtb.csv --limit 50000 --out staff.json
 
 Inputs:
   --processor <file>     Processor export (Paystack, Flutterwave, Monnify-style). Repeat for transfers.
   --bank <file>          Bank statement CSV
   --ledger <file>        Ledger journal lines or an orders export
+  --staff-check          Check staff claims against bank debits instead of reconciling money in
+  --claims <file>        Staff expense / claims CSV (with --staff-check)
+  --limit <naira>        Optional per-staff spending limit. Leave unset to skip that check
 
 Output:
   --out <file>           Write the report. .json = full report, .csv = exceptions only
@@ -90,6 +101,9 @@ export async function main(argv: string[], io: Io = defaultIo): Promise<number> 
         processor: { type: 'string', multiple: true },
         bank: { type: 'string' },
         ledger: { type: 'string' },
+        'staff-check': { type: 'boolean', default: false },
+        claims: { type: 'string' },
+        limit: { type: 'string' },
         out: { type: 'string' },
         'exceptions-csv': { type: 'string' },
         'as-of': { type: 'string' },
@@ -120,18 +134,41 @@ export async function main(argv: string[], io: Io = defaultIo): Promise<number> 
     io.stdout(`${ENGINE_VERSION}\n`);
     return 0;
   }
-  if (!args.processor?.length || !args.bank || !args.ledger) {
+  if (args['staff-check']) {
+    if (!args.claims || !args.bank) {
+      io.stderr(`--staff-check needs --claims and --bank.\n\n${HELP}`);
+      return 2;
+    }
+  } else if (!args.processor?.length || !args.bank || !args.ledger) {
     io.stderr(`--processor, --bank and --ledger are required.\n\n${HELP}`);
     return 2;
   }
 
   try {
     const read = (path: string) => ({ name: basename(path), text: readFileSync(path, 'utf8') });
+    if (args['staff-check']) {
+      const report = staffCheckFiles(
+        {
+          claims: read(args.claims!),
+          bank: read(args.bank!),
+          bankMapping: args['bank-map'] ? parseBankMap(args['bank-map']) : undefined,
+          spendingLimit: args.limit,
+        },
+        { matching: { dateWindowDays: positiveInt(args['date-window'], 'date-window') ?? 3 } },
+      );
+      if (args.out) writeFileSync(args.out, extname(args.out).toLowerCase() === '.csv' ? staffIssuesToCsv(report) : staffReportToJson(report) + '\n');
+      if (args['exceptions-csv']) writeFileSync(args['exceptions-csv'], staffIssuesToCsv(report));
+      const language = args.lang ?? 'en';
+      if (!isLanguage(language)) throw new InputError(`--lang must be one of en, pcm, yo, ha, ig`);
+      if (!args.quiet) io.stdout(renderStaffSummary(report, args.out));
+      if (args.plain) io.stdout(plainStaffReport(report, language).whatsapp + '\n');
+      return args['fail-on-exceptions'] && report.issues.length > 0 ? 1 : 0;
+    }
     const report = reconcileFiles(
       {
-        processor: args.processor.map(read),
-        bank: read(args.bank),
-        ledger: read(args.ledger),
+        processor: args.processor!.map(read),
+        bank: read(args.bank!),
+        ledger: read(args.ledger!),
         bankMapping: args['bank-map'] ? parseBankMap(args['bank-map']) : undefined,
       },
       {
@@ -180,6 +217,29 @@ export function renderSummary(report: ReconcileReport, out?: string): string {
   lines.push(`Net variance: ${formatNaira(s.netVariance)} (negative = money missing)`);
   if (report.warnings.length) {
     lines.push('', 'Warnings:');
+    for (const w of report.warnings) lines.push(`  - ${w}`);
+  }
+  if (out) lines.push('', `Report written to ${out}`);
+  return lines.join('\n') + '\n';
+}
+
+export function renderStaffSummary(report: StaffCheckReport, out?: string): string {
+  const s = report.summary;
+  const lines: string[] = [];
+  lines.push(`Reconcile NG staff spending check`);
+  lines.push(`Inputs: ${report.inputs.claims} claims, ${report.inputs.bankLines} bank lines, ${report.inputs.bankDebits} money-out rows`);
+  lines.push(`Matched: ${s.matched} (${s.fuzzy} fuzzy)`);
+  lines.push(report.spendingLimit === null ? 'Spending limit: none (over-limit check skipped)' : `Spending limit: ${formatNaira(report.spendingLimit)} per staff member`);
+  lines.push('');
+  const width = Math.max(...STAFF_ISSUE_TYPES.map((t) => STAFF_ISSUE_LABELS[t].length));
+  lines.push(`${'Issue'.padEnd(width)}  Count  ${'Amount'.padStart(16)}  ${'Variance'.padStart(16)}`);
+  for (const t of STAFF_ISSUE_TYPES) {
+    const b = s.issues[t];
+    lines.push(`${STAFF_ISSUE_LABELS[t].padEnd(width)}  ${String(b.count).padStart(5)}  ${formatNaira(b.amount).padStart(16)}  ${formatNaira(b.variance).padStart(16)}`);
+  }
+  lines.push(`${'Total'.padEnd(width)}  ${String(s.issueCount).padStart(5)}  ${''.padStart(16)}  ${formatNaira(s.netVariance).padStart(16)}`);
+  if (report.warnings.length) {
+    lines.push('', 'Notes:');
     for (const w of report.warnings) lines.push(`  - ${w}`);
   }
   if (out) lines.push('', `Report written to ${out}`);

@@ -1,20 +1,28 @@
 'use client';
 
-import { AlertTriangle, ArrowRight, BookOpenText, Check, CreditCard, GitCompareArrows, Landmark, ScanSearch, Sparkles, TableProperties, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BookOpenText, Check, CreditCard, GitCompareArrows, Landmark, Receipt, ScanSearch, Sparkles, TableProperties, Users, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { InputFile } from '@reconcile-ng/engine';
-import { readFile, type Inputs } from '../lib/run';
+import { readFile, type Inputs, type StaffInputs } from '../lib/run';
 import { HeroFlow } from './HeroFlow';
 import { MagneticButton } from './Magnetic';
 
+export type CheckMode = 'money-in' | 'staff';
+
 interface Props {
+  mode: CheckMode;
+  onMode: (mode: CheckMode) => void;
   inputs: Inputs;
   onChange: (i: Inputs) => void;
+  staff: StaffInputs;
+  onStaff: (i: StaffInputs) => void;
   asOf: string;
   onAsOf: (v: string) => void;
   onReconcile: () => void;
+  onStaffCheck: () => void;
   onSample: () => void;
   onSampleMapping: () => void;
+  onStaffSample: () => void;
   error: string | null;
   onDismissError: () => void;
 }
@@ -25,8 +33,25 @@ const STEPS = [
   { icon: AlertTriangle, title: 'Flag', body: 'Missing, duplicate, fee, amount, partial-settlement and stuck-transfer exceptions, with the variance in naira.' },
 ];
 
-export function Uploader({ inputs, onChange, asOf, onAsOf, onReconcile, onSample, onSampleMapping, error, onDismissError }: Props) {
+export function Uploader({
+  mode,
+  onMode,
+  inputs,
+  onChange,
+  staff,
+  onStaff,
+  asOf,
+  onAsOf,
+  onReconcile,
+  onStaffCheck,
+  onSample,
+  onSampleMapping,
+  onStaffSample,
+  error,
+  onDismissError,
+}: Props) {
   const ready = inputs.processor.length > 0 && inputs.bank && inputs.ledger;
+  const staffReady = Boolean(staff.claims && staff.bank);
   return (
     <div className="stack-lg">
       {error && (
@@ -37,7 +62,7 @@ export function Uploader({ inputs, onChange, asOf, onAsOf, onReconcile, onSample
             <span>{error}</span>
           </div>
           <div className="banner-actions">
-            <button className="btn btn-quiet btn-sm press" onClick={onSample}>
+            <button className="btn btn-quiet btn-sm press" onClick={mode === 'staff' ? onStaffSample : onSample}>
               Use sample data
             </button>
             <button className="icon-btn press" onClick={onDismissError} aria-label="Dismiss">
@@ -57,7 +82,7 @@ export function Uploader({ inputs, onChange, asOf, onAsOf, onReconcile, onSample
           </h1>
           <p className="lede">
             Match processor settlements, the bank statement and your ledger in one pass. Reconcile NG flags what is missing, doubled, short-settled, over-charged or stuck,
-            and puts a number on it.
+            and puts a number on it. You can also check staff spending against the bank.
           </p>
           <div className="cta-row">
             <MagneticButton className="btn btn-primary btn-lg press" onClick={onSample} data-testid="try-sample">
@@ -67,6 +92,10 @@ export function Uploader({ inputs, onChange, asOf, onAsOf, onReconcile, onSample
             <button className="btn btn-quiet btn-lg press" onClick={onSampleMapping} data-testid="try-mapping">
               <TableProperties aria-hidden size={18} />
               Sample with an unfamiliar bank layout
+            </button>
+            <button className="btn btn-quiet btn-lg press" onClick={onStaffSample} data-testid="try-staff-sample">
+              <Users aria-hidden size={18} />
+              Try staff spending sample
             </button>
           </div>
           <p className="fine">A synthetic week for a fictional Lagos business, with every kind of problem planted. Runs in about a second, in this tab.</p>
@@ -93,6 +122,55 @@ export function Uploader({ inputs, onChange, asOf, onAsOf, onReconcile, onSample
           <h2 id="own-files">Bring your own exports</h2>
           <p className="muted small">Nothing is uploaded. Files are read by this page and stay on your machine.</p>
         </div>
+        <div className="mode-switch" role="tablist" aria-label="What to check">
+          <button className={`mode-btn press ${mode === 'money-in' ? 'active' : ''}`} role="tab" aria-selected={mode === 'money-in'} onClick={() => onMode('money-in')} data-testid="mode-money-in">
+            Money coming in
+          </button>
+          <button className={`mode-btn press ${mode === 'staff' ? 'active' : ''}`} role="tab" aria-selected={mode === 'staff'} onClick={() => onMode('staff')} data-testid="mode-staff">
+            Staff spending check
+          </button>
+        </div>
+        {mode === 'staff' ? (
+          <>
+            <div className="slots slots-2">
+              <Slot
+                step="01"
+                icon={<Landmark aria-hidden size={18} />}
+                title="Bank statement"
+                hint="The same bank CSV as money-in. Staff spending looks at money going out."
+                files={staff.bank ? [staff.bank] : []}
+                onFiles={(files) => onStaff({ ...staff, bank: files[0] ?? null })}
+              />
+              <Slot
+                step="02"
+                icon={<Receipt aria-hidden size={18} />}
+                title="Staff claims list"
+                hint="CSV with Date, Staff, Amount, and Receipt (yes or no). Description and Reference help matching."
+                files={staff.claims ? [staff.claims] : []}
+                onFiles={(files) => onStaff({ ...staff, claims: files[0] ?? null })}
+              />
+            </div>
+            <div className="run-row">
+              <label className="field">
+                <span className="field-label">Spending limit per staff member (₦)</span>
+                <input
+                  className="input"
+                  inputMode="decimal"
+                  placeholder="Optional"
+                  value={staff.spendingLimit}
+                  onChange={(e) => onStaff({ ...staff, spendingLimit: e.target.value })}
+                  data-testid="staff-limit"
+                />
+                <small className="muted">Leave blank to skip the over-limit check.</small>
+              </label>
+              <button className="btn btn-primary btn-lg press" disabled={!staffReady} onClick={onStaffCheck} data-testid="staff-check">
+                Check spending
+                <ArrowRight aria-hidden size={18} />
+              </button>
+            </div>
+          </>
+        ) : (
+        <>
         <div className="slots">
           <Slot
             step="01"
@@ -132,6 +210,8 @@ export function Uploader({ inputs, onChange, asOf, onAsOf, onReconcile, onSample
             <ArrowRight aria-hidden size={18} />
           </button>
         </div>
+        </>
+        )}
       </section>
     </div>
   );

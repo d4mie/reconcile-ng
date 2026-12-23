@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { BankField, ColumnMapping, ReconcileReport } from '@reconcile-ng/engine';
+import type { BankField, ColumnMapping, ReconcileReport, StaffCheckReport } from '@reconcile-ng/engine';
 import { BankMapping } from '../components/BankMapping';
 import { Logo } from '../components/Logo';
 import { Report, ReportSkeleton } from '../components/Report';
+import { StaffReport } from '../components/StaffReport';
 import { ThemeToggle } from '../components/ThemeToggle';
-import { Uploader } from '../components/Uploader';
-import { inspectBank, loadSamples, nowLocalInput, run, SAMPLE_AS_OF, type Inputs } from '../lib/run';
+import { Uploader, type CheckMode } from '../components/Uploader';
+import { inspectBank, loadSamples, loadStaffSamples, nowLocalInput, run, runStaff, SAMPLE_AS_OF, type Inputs, type StaffInputs } from '../lib/run';
 import { PRIVACY_NOTE } from '../lib/privacy';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
@@ -15,11 +16,14 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 type Step =
   | { kind: 'upload' }
   | { kind: 'loading' }
-  | { kind: 'map'; headers: string[]; preview: string[][]; mapping: ColumnMapping<BankField> }
-  | { kind: 'report'; report: ReconcileReport; sample: boolean };
+  | { kind: 'map'; headers: string[]; preview: string[][]; mapping: ColumnMapping<BankField>; side: 'in' | 'out' }
+  | { kind: 'report'; report: ReconcileReport; sample: boolean }
+  | { kind: 'staff-report'; report: StaffCheckReport; sample: boolean };
 
 export default function Home() {
+  const [mode, setMode] = useState<CheckMode>('money-in');
   const [inputs, setInputs] = useState<Inputs>({ processor: [], bank: null, ledger: null });
+  const [staff, setStaff] = useState<StaffInputs>({ claims: null, bank: null, spendingLimit: '' });
   // Blank means "now"; resolved at click time so the static HTML never embeds a build-time clock.
   const [asOf, setAsOf] = useState('');
   const [step, setStep] = useState<Step>({ kind: 'upload' });
@@ -43,7 +47,7 @@ export default function Home() {
     }
     const inspected = inspectBank(i.bank, mapping);
     if (!inspected.layout.ok) {
-      setStep({ kind: 'map', headers: inspected.headers, preview: inspected.preview, mapping: inspected.layout.mapping });
+      setStep({ kind: 'map', headers: inspected.headers, preview: inspected.preview, mapping: inspected.layout.mapping, side: 'in' });
       return;
     }
     try {
@@ -56,8 +60,31 @@ export default function Home() {
     }
   }
 
+  function staffNow(i: StaffInputs, mapping?: ColumnMapping<BankField>, sample = false) {
+    setError(null);
+    if (!i.claims || !i.bank) {
+      setError('Add a bank statement and a staff claims list.');
+      setStep({ kind: 'upload' });
+      return;
+    }
+    const inspected = inspectBank(i.bank, mapping, 'out');
+    if (!inspected.layout.ok) {
+      setStep({ kind: 'map', headers: inspected.headers, preview: inspected.preview, mapping: inspected.layout.mapping, side: 'out' });
+      return;
+    }
+    try {
+      const report = runStaff({ claims: i.claims, bank: i.bank, spendingLimit: i.spendingLimit }, mapping);
+      setStep({ kind: 'staff-report', report, sample });
+      window.scrollTo({ top: 0 });
+    } catch (e) {
+      setError((e as Error).message);
+      setStep({ kind: 'upload' });
+    }
+  }
+
   async function trySample(variant: 'standard' | 'unknown-bank') {
     setError(null);
+    setMode('money-in');
     setStep({ kind: 'loading' });
     try {
       const sample = await loadSamples(basePath, variant);
@@ -66,6 +93,20 @@ export default function Home() {
       reconcileNow(sample, SAMPLE_AS_OF, undefined, true);
     } catch (e) {
       setError(`Could not load the sample files. ${(e as Error).message}`);
+      setStep({ kind: 'upload' });
+    }
+  }
+
+  async function tryStaffSample() {
+    setError(null);
+    setMode('staff');
+    setStep({ kind: 'loading' });
+    try {
+      const sample = await loadStaffSamples(basePath);
+      setStaff(sample);
+      staffNow(sample, undefined, true);
+    } catch (e) {
+      setError(`Could not load the staff sample files. ${(e as Error).message}`);
       setStep({ kind: 'upload' });
     }
   }
@@ -98,13 +139,19 @@ export default function Home() {
       <main className="shell" id="main">
         {step.kind === 'upload' && (
           <Uploader
+            mode={mode}
+            onMode={setMode}
             inputs={inputs}
             onChange={setInputs}
+            staff={staff}
+            onStaff={setStaff}
             asOf={asOf}
             onAsOf={setAsOf}
             onReconcile={() => reconcileNow(inputs, asOf || nowLocalInput())}
+            onStaffCheck={() => staffNow(staff)}
             onSample={() => trySample('standard')}
             onSampleMapping={() => trySample('unknown-bank')}
+            onStaffSample={() => tryStaffSample()}
             error={error}
             onDismissError={() => setError(null)}
           />
@@ -114,17 +161,23 @@ export default function Home() {
 
         {step.kind === 'map' && (
           <BankMapping
-            fileName={inputs.bank?.name ?? 'bank statement'}
+            fileName={(step.side === 'out' ? staff.bank?.name : inputs.bank?.name) ?? 'bank statement'}
             headers={step.headers}
             preview={step.preview}
             initial={step.mapping}
+            side={step.side}
             onCancel={() => setStep({ kind: 'upload' })}
-            onApply={(mapping) => reconcileNow(inputs, asOf || nowLocalInput(), mapping, inputs.bank?.name.startsWith('unknown-bank') ?? false)}
+            onApply={(mapping) =>
+              step.side === 'out'
+                ? staffNow(staff, mapping, staff.bank?.name.startsWith('staff-bank') ?? false)
+                : reconcileNow(inputs, asOf || nowLocalInput(), mapping, inputs.bank?.name.startsWith('unknown-bank') ?? false)
+            }
             error={error}
           />
         )}
 
         {step.kind === 'report' && <Report report={step.report} sample={step.sample} onReset={() => setStep({ kind: 'upload' })} />}
+        {step.kind === 'staff-report' && <StaffReport report={step.report} sample={step.sample} onReset={() => setStep({ kind: 'upload' })} />}
       </main>
 
       <footer className="foot">

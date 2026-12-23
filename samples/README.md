@@ -10,6 +10,9 @@
 | `unknown-bank-statement.csv` | The same statement in an unfamiliar layout, to demo column mapping |
 | `ledger-journal.csv` | Double-entry journal lines from the business's own books |
 | `expected-exceptions.json` | The answer key: every problem planted in the data |
+| `staff-claims.csv` | Staff expense claims for the same fictional business |
+| `staff-bank-statement.csv` | GTBank-style statement with staff payouts and ordinary debits |
+| `staff-expected-exceptions.json` | The answer key for the staff spending check |
 
 Planted problems (reconciled as of 2026-11-07 18:00 WAT):
 
@@ -22,5 +25,15 @@ Planted problems (reconciled as of 2026-11-07 18:00 WAT):
 - Amount mismatch: ledger booked NGN 15,000 for a NGN 15,500 payment
 - Partial settlement: a batch paid NGN 5,000 short
 - Stuck transfers: pending for 32h, pending for 57h, and failed 54h ago without a ledger reversal
+
+Staff spending sample (limit ₦50,000 per person):
+
+- No receipt: Tunde Bakare claimed lunch with Receipt = no
+- Duplicate claim: Funmi Adeyemi claimed packaging supplies twice
+- Amount mismatch: Chinedu Okoro claimed ₦8,000; the bank paid ₦8,500
+- Claim not in bank: Adaeze Nwosu's hotel claim never left the account
+- Bank debit with no claim: a transfer to Tunde Bakare quoting EXP-199
+- Over spending limit: Funmi Adeyemi claimed ₦64,000
+- Salary, rent, SMS charges and the ₦50 levy are left out of the staff check
 
 Regenerate with `npm run samples`. CI checks the output is byte-for-byte unchanged.

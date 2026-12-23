@@ -302,3 +302,74 @@ writeFileSync(
   JSON.stringify({ synthetic: true, asOf: '2026-11-07T18:00:00+01:00', exceptions: expected }, null, 2) + '\n',
 );
 console.log(`Wrote ${txns.length} transactions, ${transfers.length} transfers, ${bank.length} bank lines, ${jrn - 1} journals, ${expected.length} planted exceptions.`);
+
+// Staff spending sample. Written after the money-in files so the existing
+// seeded generator stays byte-for-byte unchanged.
+const staffClaims = [
+  ['03-Nov-2026', 'Adaeze Nwosu', '15000.00', 'Fuel for delivery van', 'yes', 'EXP-101'],
+  ['03-Nov-2026', 'Tunde Bakare', '4500.00', 'Team lunch', 'no', 'EXP-102'],
+  ['04-Nov-2026', 'Funmi Adeyemi', '12000.00', 'Packaging supplies', 'yes', 'EXP-103'],
+  ['04-Nov-2026', 'Funmi Adeyemi', '12000.00', 'Packaging supplies', 'yes', 'EXP-103'],
+  ['04-Nov-2026', 'Chinedu Okoro', '8000.00', 'Airport taxi', 'yes', 'EXP-104'],
+  ['05-Nov-2026', 'Adaeze Nwosu', '25000.00', 'Overnight hotel', 'yes', 'EXP-105'],
+  ['05-Nov-2026', 'Funmi Adeyemi', '22000.00', 'Shop printer', 'yes', 'EXP-106'],
+  ['06-Nov-2026', 'Funmi Adeyemi', '18000.00', 'Market travel', 'yes', 'EXP-107'],
+];
+writeFileSync(
+  join(OUT, 'staff-claims.csv'),
+  'SYNTHETIC SAMPLE DATA - staff claims for fictional Oja Foods staff. No real people.\n' +
+    toCsv(['Date', 'Staff', 'Amount', 'Description', 'Receipt', 'Reference'], staffClaims),
+);
+
+const staffBank = [
+  { day: 3, ref: 'NIP3001', debit: 1_500_000, credit: 0, remarks: 'NIP TRF TO ADAEZE NWOSU/EXP-101' },
+  { day: 3, ref: 'NIP3002', debit: 450_000, credit: 0, remarks: 'NIP TRF TO TUNDE BAKARE/EXP-102' },
+  { day: 4, ref: 'NIP3003', debit: 1_200_000, credit: 0, remarks: 'NIP TRF TO FUNMI ADEYEMI/EXP-103' },
+  { day: 4, ref: 'NIP3004', debit: 850_000, credit: 0, remarks: 'NIP TRF TO CHINEDU OKORO/EXP-104' },
+  { day: 5, ref: 'NIP3005', debit: 2_200_000, credit: 0, remarks: 'NIP TRF TO FUNMI ADEYEMI/EXP-106' },
+  { day: 5, ref: 'NIP3006', debit: 900_000, credit: 0, remarks: 'NIP TRF TO TUNDE BAKARE/EXP-199' },
+  { day: 6, ref: 'NIP3007', debit: 1_800_000, credit: 0, remarks: 'NIP TRF TO FUNMI ADEYEMI/EXP-107' },
+  { day: 2, ref: 'SAL-NOV', debit: 120_000_000, credit: 0, remarks: 'SALARY BATCH NOV 2026' },
+  { day: 4, ref: 'RENT-Q4', debit: 75_000_000, credit: 0, remarks: 'TRANSFER TO LANDLORD - SHOP RENT' },
+  { day: 5, ref: 'SMS', debit: 400, credit: 0, remarks: 'SMS ALERT CHARGES' },
+  { day: 6, ref: 'STD', debit: 5_000, credit: 0, remarks: 'ELECTRONIC MONEY TRANSFER LEVY' },
+  { day: 6, ref: 'NIP3099', debit: 0, credit: 5_000_000, remarks: 'NIP TRF FROM CUSTOMER/INV-STAFF-IGNORE' },
+];
+staffBank.sort((a, b) => a.day - b.day || a.ref.localeCompare(b.ref));
+let staffBalance = 400_000_000;
+const staffBankRows = staffBank.map((b) => {
+  staffBalance += b.credit - b.debit;
+  const fmt = (k: number) => formatNaira(k, { symbol: false });
+  return [gtbDate(b.day), gtbDate(b.day), b.ref, b.debit ? fmt(b.debit) : '', b.credit ? fmt(b.credit) : '', fmt(staffBalance), 'E-CHANNELS', b.remarks];
+});
+writeFileSync(
+  join(OUT, 'staff-bank-statement.csv'),
+  [
+    'SYNTHETIC SAMPLE DATA - GTBank-style statement for the staff spending check. Fictional account.',
+    'Account Name:,OJA FOODS LTD (FICTIONAL)',
+    'Account Number:,0000000000',
+    'Period:,02-Nov-2026 to 06-Nov-2026',
+    '',
+  ].join('\n') + toCsv(['Trans. Date', 'Value. Date', 'Reference', 'Debits', 'Credits', 'Balance', 'Originating Branch', 'Remarks'], staffBankRows),
+);
+
+writeFileSync(
+  join(OUT, 'staff-expected-exceptions.json'),
+  JSON.stringify(
+    {
+      synthetic: true,
+      spendingLimitNgn: 50000,
+      exceptions: [
+        { type: 'missing_receipt', reference: 'EXP-102', note: 'Tunde Bakare claimed lunch with no receipt' },
+        { type: 'duplicate_claim', reference: 'EXP-103', note: 'Funmi Adeyemi claimed packaging supplies twice' },
+        { type: 'amount_mismatch', reference: 'EXP-104', note: 'Claimed NGN 8,000; bank paid NGN 8,500' },
+        { type: 'claim_not_in_bank', reference: 'EXP-105', note: 'Hotel claim never left the bank' },
+        { type: 'bank_debit_no_claim', reference: 'NIP3006', note: 'Bank paid Tunde Bakare EXP-199 with no claim' },
+        { type: 'over_limit', reference: 'Funmi Adeyemi', note: 'Funmi claimed NGN 64,000 against a NGN 50,000 limit' },
+      ],
+    },
+    null,
+    2,
+  ) + '\n',
+);
+console.log('Wrote staff spending sample files.');

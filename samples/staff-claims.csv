@@ -1,0 +1,10 @@
+SYNTHETIC SAMPLE DATA - staff claims for fictional Oja Foods staff. No real people.
+Date,Staff,Amount,Description,Receipt,Reference
+03-Nov-2026,Adaeze Nwosu,15000.00,Fuel for delivery van,yes,EXP-101
+03-Nov-2026,Tunde Bakare,4500.00,Team lunch,no,EXP-102
+04-Nov-2026,Funmi Adeyemi,12000.00,Packaging supplies,yes,EXP-103
+04-Nov-2026,Funmi Adeyemi,12000.00,Packaging supplies,yes,EXP-103
+04-Nov-2026,Chinedu Okoro,8000.00,Airport taxi,yes,EXP-104
+05-Nov-2026,Adaeze Nwosu,25000.00,Overnight hotel,yes,EXP-105
+05-Nov-2026,Funmi Adeyemi,22000.00,Shop printer,yes,EXP-106
+06-Nov-2026,Funmi Adeyemi,18000.00,Market travel,yes,EXP-107
